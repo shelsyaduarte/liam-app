@@ -717,7 +717,7 @@
     var yaVista = false;
     try { yaVista = sessionStorage.getItem('liam.intro') === '1'; sessionStorage.setItem('liam.intro', '1'); } catch (e) {}
     if (yaVista || sinMovimiento()) { n.parentNode.removeChild(n); return; }
-    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 1700);
+    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 3750);
   }
 
   function iniciar() {

@@ -446,16 +446,22 @@ tr:last-child td{border-bottom:0}
 /* ── Entrada ──────────────────────────────────────────────────── */
 .intro{
   position:fixed;inset:0;z-index:99;background:var(--fondo);display:grid;place-items:center;
-  gap:10px;align-content:center;animation:introSale .5s 1.05s forwards;text-align:center;padding:24px;
+  gap:8px;align-content:center;animation:introSale .6s 3.1s forwards;text-align:center;padding:24px;
 }
-.intro img{width:92px;height:92px;animation:introLogo .7s cubic-bezier(.2,.9,.3,1.1) both}
-.intro .n{font-family:var(--serif);font-weight:600;font-size:1.9rem;letter-spacing:-.03em;color:var(--pri);
-  animation:surge .5s .2s both}
-.intro .s{font-size:.86rem;color:var(--tenue);max-width:280px;line-height:1.4;font-weight:500;
-  animation:surge .5s .34s both}
-.intro .linea{width:0;height:3px;border-radius:2px;background:var(--pri-3);animation:introLinea .6s .42s forwards}
-@keyframes introLogo{from{opacity:0;transform:scale(.6) rotate(-9deg)}to{opacity:1;transform:none}}
-@keyframes introLinea{to{width:132px}}
+.intro .orbe{position:relative;width:260px;height:260px;display:grid;place-items:center;margin-bottom:-26px}
+.intro .intro-anillo{position:absolute;inset:0;width:100%;height:100%}
+.intro .aro{transform-origin:130px 130px;animation:girarAro 22s linear infinite,surge .6s both}
+.intro .intro-obj{transform-box:fill-box;transform-origin:center;
+  animation:brotar .55s both cubic-bezier(.2,.9,.3,1.15);animation-delay:calc(1.05s + var(--i)*.13s)}
+.intro img{width:108px;height:108px;position:relative;animation:introLogo .85s .1s cubic-bezier(.2,.9,.3,1.1) both}
+.intro .n{font-family:var(--serif);font-weight:600;font-size:2.1rem;letter-spacing:-.03em;color:var(--pri);
+  animation:surge .55s .62s both}
+.intro .s{font-size:.88rem;color:var(--tenue);max-width:280px;line-height:1.45;font-weight:500;
+  animation:surge .55s .86s both}
+.intro .linea{width:0;height:3px;border-radius:2px;background:var(--pri-3);animation:introLinea .8s 1.75s forwards}
+@keyframes girarAro{to{transform:rotate(360deg)}}
+@keyframes introLogo{from{opacity:0;transform:scale(.55) rotate(-12deg)}60%{transform:scale(1.04) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes introLinea{to{width:148px}}
 @keyframes introSale{to{opacity:0;visibility:hidden}}
 
 @keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
