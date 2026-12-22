@@ -442,3 +442,91 @@ tr:last-child td{border-bottom:0}
 @keyframes asoma{from{transform:translateY(3px) scale(.86)}to{transform:none}}
 .quiz-op.bien .ficha{animation:pop .34s ease-out}
 .pestana{transition:background .2s ease,color .2s ease}
+
+/* ── Entrada ──────────────────────────────────────────────────── */
+.intro{
+  position:fixed;inset:0;z-index:99;background:var(--fondo);display:grid;place-items:center;
+  gap:10px;align-content:center;animation:introSale .5s 1.05s forwards;text-align:center;padding:24px;
+}
+.intro img{width:92px;height:92px;animation:introLogo .7s cubic-bezier(.2,.9,.3,1.1) both}
+.intro .n{font-family:var(--serif);font-weight:600;font-size:1.9rem;letter-spacing:-.03em;color:var(--pri);
+  animation:surge .5s .2s both}
+.intro .s{font-size:.86rem;color:var(--tenue);max-width:280px;line-height:1.4;font-weight:500;
+  animation:surge .5s .34s both}
+.intro .linea{width:0;height:3px;border-radius:2px;background:var(--pri-3);animation:introLinea .6s .42s forwards}
+@keyframes introLogo{from{opacity:0;transform:scale(.6) rotate(-9deg)}to{opacity:1;transform:none}}
+@keyframes introLinea{to{width:132px}}
+@keyframes introSale{to{opacity:0;visibility:hidden}}
+
+@keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main .rejilla>*,main .accesos>*,main .pasos>*,main>section>.card,main>.card{
+  animation:surge .34s both cubic-bezier(.2,.7,.3,1);
+}
+main .rejilla>:nth-child(1),main .accesos>:nth-child(1),main .pasos>:nth-child(1){animation-delay:.02s}
+main .rejilla>:nth-child(2),main .accesos>:nth-child(2),main .pasos>:nth-child(2){animation-delay:.06s}
+main .rejilla>:nth-child(3),main .accesos>:nth-child(3),main .pasos>:nth-child(3){animation-delay:.1s}
+main .rejilla>:nth-child(4),main .accesos>:nth-child(4),main .pasos>:nth-child(4){animation-delay:.14s}
+main .rejilla>:nth-child(5),main .accesos>:nth-child(5),main .pasos>:nth-child(5){animation-delay:.18s}
+main .rejilla>:nth-child(6),main .accesos>:nth-child(6),main .pasos>:nth-child(6){animation-delay:.21s}
+main .rejilla>:nth-child(n+7),main .accesos>:nth-child(n+7),main .pasos>:nth-child(n+7){animation-delay:.24s}
+.portada,.lamina,.pestanas,h1,.lede{animation:surge .36s both}
+.lamina{animation-delay:.07s}
+.pestanas{animation-delay:.05s}
+
+/* La mesa de trabajo se dibuja sola al abrir. */
+.ent-obj{transform-box:fill-box;transform-origin:center;animation:objEntra .52s both cubic-bezier(.2,.8,.3,1);
+  animation-delay:calc(var(--i)*.085s + .18s)}
+@keyframes objEntra{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+.ent-mesa path{stroke-dasharray:320;stroke-dashoffset:320;animation:trazar .75s .06s ease forwards}
+
+/* Simuladores */
+.placa-halo .regla-halo{animation:surge .3s both}
+.placa-cuad .cuad.nuevo path{stroke-dasharray:180;stroke-dashoffset:180;animation:trazar .6s ease forwards}
+.veredicto{display:flex;align-items:center;gap:12px;border-radius:var(--r);padding:14px 16px;font-weight:700}
+.veredicto .let{font-family:var(--serif);font-size:2rem;line-height:1;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.55)}
+.veredicto.s{background:var(--verde-claro);color:var(--verde)}
+.veredicto.i{background:var(--ambar-claro);color:var(--ambar)}
+.veredicto.r{background:var(--rojo-claro);color:var(--rojo)}
+.veredicto .d{font-weight:500;font-size:.86rem;color:var(--texto);opacity:.8}
+.sim-env{display:grid;place-items:center}
+.sim-env .ilu{max-width:300px}
+
+/* ── Iconos en los protocolos ─────────────────────────────────── */
+.paso{grid-template-columns:46px 1fr}
+.paso-ic{display:flex;flex-direction:column;align-items:center;gap:5px}
+.paso-ic .ficha{width:42px;height:42px;border-radius:14px}
+.paso-n{font-size:.74rem;font-weight:800;color:var(--tenue)}
+.mat{display:flex;align-items:center;gap:12px;background:var(--tarjeta);border:1px solid var(--linea);
+  border-radius:var(--r-s);padding:10px 13px;font-size:.92rem;line-height:1.4}
+.mat .ficha{width:34px;height:34px;border-radius:11px}
+.mat .ficha svg{width:18px;height:18px}
+.runner-cab{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.runner-cab .ficha{animation:objEntra .4s both}
+
+/* ── Más movimiento ───────────────────────────────────────────── */
+.el{animation:surge .3s both;animation-delay:calc(var(--i)*3ms)}
+.rueda .anillo-1{animation:brotar .45s both;animation-delay:calc(var(--i)*.07s);transform-box:fill-box;transform-origin:center}
+.rueda .anillo-2{animation:surge .3s both;animation-delay:calc(.26s + var(--i)*.014s)}
+@keyframes brotar{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+.tubo-dil{animation:surge .32s both;animation-delay:calc(var(--i)*.07s)}
+.tmr.corriendo .v{animation:latir 2s ease-in-out infinite}
+@keyframes latir{50%{opacity:.62}}
+.veredicto{animation:surge .3s both}
+.veredicto .let{animation:brotar .36s .05s both}
+.marca-t{animation:surge .3s both}
+.filtro.on{animation:brotar .3s both}
+.quiz-op{transition:transform .15s ease,background .25s ease,border-color .25s ease}
+.quiz-op:active{transform:scale(.985)}
+.contador-num{transition:transform .18s ease}
+.contador-env:active .contador-num{transform:translateX(-50%) scale(1.08)}
+
+@media (prefers-reduced-motion:reduce){
+  .intro,.ent-obj,.ent-mesa path,.el,.rueda .seg,.tubo-dil,.cuad.nuevo path,
+  main .rejilla>*,main .accesos>*,main .pasos>*,main>section>.card,main>.card,
+  .portada,.lamina,.pestanas,h1,.lede,.veredicto,.veredicto .let,.marca-t,.filtro.on,
+  .runner-cab .ficha,.tmr.corriendo .v{animation:none!important;opacity:1!important;transform:none!important}
+  .ent-mesa path{stroke-dashoffset:0!important}
+  .intro{display:none!important}
+}
+.perfil-punto{opacity:0;transition:opacity .25s ease}
+.perfil-pcr.corriendo .perfil-punto{opacity:1}

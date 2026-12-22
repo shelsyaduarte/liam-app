@@ -277,13 +277,14 @@
 
   /* ── Escena principal y de áreas ──────────────────────────────── */
   E.inicio = function () {
-    var s = g(P.matraz(V.verde), 'translate(26 52)');
-    s += g(P.tuboSimple(V.rosa), 'translate(96 50)') + g(P.tuboSimple(V.azul), 'translate(126 50)');
-    s += g(P.placa(V.ambar, [[-10, -6, 2.6, V.crema], [6, -10, 2.6, V.crema], [10, 6, 2.6, V.crema], [-6, 8, 2.6, V.crema]]),
-      'translate(196 84)');
-    s += g(P.helice(26, 64, V.violetaO), 'translate(250 34)');
-    s += g(P.pipeta(V.verde), 'translate(166 44)');
-    s += P.mesa(126);
+    function obj(inner, i) { return '<g class="ent-obj" style="--i:' + i + '">' + inner + '</g>'; }
+    var s = obj(g(P.matraz(V.verde), 'translate(26 52)'), 0);
+    s += obj(g(P.tuboSimple(V.rosa), 'translate(96 50)'), 1) + obj(g(P.tuboSimple(V.azul), 'translate(126 50)'), 2);
+    s += obj(g(P.pipeta(V.verde), 'translate(166 44)'), 3);
+    s += obj(g(P.placa(V.ambar, [[-10, -6, 2.6, V.crema], [6, -10, 2.6, V.crema], [10, 6, 2.6, V.crema], [-6, 8, 2.6, V.crema]]),
+      'translate(196 84)'), 4);
+    s += obj(g(P.helice(26, 64, V.violetaO), 'translate(250 34)'), 5);
+    s += '<g class="ent-mesa">' + P.mesa(126) + '</g>';
     return svg('0 0 320 150', s);
   };
 
@@ -454,9 +455,9 @@
     var s = '', ancho = 300 / Math.max(4, n + 1);
     for (var i = 0; i <= n; i++) {
       var x = 12 + i * ancho, op = Math.max(0.08, 1 - i * (1 / Math.max(3, n)));
-      s += g(r(0, 0, Math.min(26, ancho - 8), 56, 6, V.vidrio) +
+      s += '<g class="tubo-dil" style="--i:' + i + '">' + g(r(0, 0, Math.min(26, ancho - 8), 56, 6, V.vidrio) +
         '<rect x="3" y="22" width="' + (Math.min(26, ancho - 8) - 6) + '" height="30" rx="4" fill="' + V.rosa + '" fill-opacity="' + op + '"/>',
-        'translate(' + x + ' 16)');
+        'translate(' + x + ' 16)') + '</g>';
       s += '<text x="' + (x + Math.min(26, ancho - 8) / 2) + '" y="88" text-anchor="middle" font-size="11" font-family="Jakarta,sans-serif" font-weight="600" fill="' + T + '" stroke="none">' +
         (i === 0 ? 'orig' : '10⁻' + i) + '</text>';
       if (i === sembrada) s += fino(c(x + Math.min(26, ancho - 8) / 2, 102, 7, V.verde), 1.6);
@@ -566,6 +567,124 @@
       '" transform="rotate(-90 55 55)"/></svg>';
   }
 
+
+  /* ── Simuladores ──────────────────────────────────────────────── */
+
+  /* Antibiograma: placa de 90 mm con un disco de 6 mm y su halo, a escala. */
+  function placaHalo(haloMm) {
+    var esc = 2.3, R = 45 * esc, cx = 118, cy = 118;
+    var rh = Math.max(3.2, haloMm / 2) * esc;
+    var s = c(cx, cy, R, V.crema) + c(cx, cy, R - 7, 'none');
+    /* césped bacteriano: tono turbio con punteado */
+    s += fino('<circle cx="' + cx + '" cy="' + cy + '" r="' + (R - 12) + '" fill="#CBD3C2"/>', 0);
+    var pts = '';
+    for (var k = 0; k < 170; k++) {
+      var a = k * 2.399963, rr = Math.sqrt(k / 170) * (R - 15);
+      var px = cx + rr * Math.cos(a), py = cy + rr * Math.sin(a);
+      if (Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)) > rh + 3)
+        pts += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="2.4" fill="#AEBAA4"/>';
+    }
+    s += fino(pts, 0);
+    /* halo de inhibición: agar limpio */
+    s += fino('<circle cx="' + cx + '" cy="' + cy + '" r="' + rh.toFixed(1) + '" fill="' + V.crema + '"/>', 0);
+    s += fino('<circle cx="' + cx + '" cy="' + cy + '" r="' + rh.toFixed(1) + '" fill="none" stroke="' + T +
+      '" stroke-width="1.8" stroke-dasharray="6 5"/>', 0);
+    s += fino(c(cx, cy, 3 * esc, V.blanco), 1.8);
+    s += '<g class="regla-halo">' +
+      fino('<path d="M' + (cx - rh).toFixed(1) + ' ' + cy + 'h' + (2 * rh).toFixed(1) + '" stroke="' + T + '"/>', 1.8) +
+      fino('<path d="M' + (cx - rh).toFixed(1) + ' ' + (cy - 8) + 'v16M' + (cx + rh).toFixed(1) + ' ' + (cy - 8) + 'v16" stroke="' + T + '"/>', 2.4) +
+      '<text x="' + cx + '" y="' + (cy + R + 28) + '" text-anchor="middle" font-size="17" font-family="Jakarta,sans-serif" font-weight="800" fill="' + T + '" stroke="none">' +
+      haloMm + ' mm</text></g>';
+    return '<svg class="ilu placa-halo" viewBox="0 0 236 262" fill="none" stroke="' + T +
+      '" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">' + s + '</svg>';
+  }
+
+  /* Turbidez del inóculo frente al 0.5 de McFarland. */
+  function tuboTurbidez(mcf) {
+    function tubo(x, op, et) {
+      return g(f('M0 0h34v10l-5 7v62a12 12 0 0 1-24 0V17L0 10z', V.vidrio) +
+        '<path d="M6 34h22v45a11 11 0 0 1-22 0z" fill="#C9CFC6" fill-opacity="' + op.toFixed(2) + '"/>' +
+        l('M2 14h30') +
+        '<text x="17" y="104" text-anchor="middle" font-size="11" font-family="Jakarta,sans-serif" font-weight="700" fill="' + T + '" stroke="none">' + et + '</text>',
+        'translate(' + x + ' 10)');
+    }
+    function opacidad(m) { return Math.max(0, Math.min(1, m / 4)) * 0.92; }
+    return svg('0 0 180 122', tubo(28, opacidad(0.5), '0.5 patrón') + tubo(112, opacidad(mcf), 'tu tubo'), 'ancha');
+  }
+
+  /* Micropipeta: el volumen puesto y si cae dentro del intervalo recomendado. */
+  var PIPETAS = { p20: { n: 'P20', min: 2, max: 20 }, p200: { n: 'P200', min: 20, max: 200 }, p1000: { n: 'P1000', min: 100, max: 1000 } };
+  function pipetaSVG(modelo, vol) {
+    var m = PIPETAS[modelo], fuera = vol < m.min || vol > m.max, bajo = !fuera && vol < m.max * 0.1;
+    var col = fuera ? V.rojo : bajo ? V.ambar : V.verde;
+    var s = f('M34 6h32a8 8 0 0 1 8 8v26H26V14a8 8 0 0 1 8-8z', col);
+    s += f('M26 40h48v52H26z', V.vidrio);
+    s += fino(r(29, 48, 42, 30, 4, V.blanco), 1.6);
+    var txt = vol < 10 ? vol.toFixed(1) : String(Math.round(vol));
+    s += '<text x="50" y="72" text-anchor="middle" font-size="' + (txt.length > 3 ? 18 : 24) +
+      '" font-family="Jakarta,sans-serif" font-weight="800" fill="' + T + '" stroke="none">' + txt + '</text>';
+    s += '<text x="50" y="88" text-anchor="middle" font-size="11" font-family="Jakarta,sans-serif" font-weight="700" fill="' + T + '" stroke="none">µL</text>';
+    s += f('M34 92h32l-5 34h-22z', V.gris);
+    s += f('M40 126h20l-6 30h-8z', V.vidrio2);
+    s += f('M44 156h12l-4 26h-4z', V.vidrio);
+    s += '<text x="110" y="30" font-size="13" font-family="Jakarta,sans-serif" font-weight="800" fill="' + T + '" stroke="none">' + m.n + '</text>';
+    s += '<text x="110" y="50" font-size="12" font-family="Jakarta,sans-serif" fill="' + T + '" stroke="none">' + m.min + ' – ' + m.max + ' µL</text>';
+    return svg('0 0 230 196', s);
+  }
+
+  /* Perfil del termociclador: la temperatura a lo largo de un ciclo. */
+  function perfilPCR() {
+    var Y = { c95: 36, c72: 78, c55: 104, c4: 146 };
+    var pts = [[44, Y.c4], [44, Y.c95], [92, Y.c95], [106, Y.c55], [136, Y.c55], [148, Y.c72], [188, Y.c72],
+      [200, Y.c95], [220, Y.c95], [232, Y.c55], [260, Y.c55], [270, Y.c72], [302, Y.c72], [314, Y.c4], [330, Y.c4]];
+    var d = 'M' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join('L');
+    var s = '';
+    [[Y.c95, '95 °C'], [Y.c72, '72 °C'], [Y.c55, '55 °C'], [Y.c4, '4 °C']].forEach(function (t) {
+      s += fino('<path d="M40 ' + t[0] + 'h294" stroke="' + V.gris + '" stroke-dasharray="3 5"/>', 1.2);
+      s += '<text x="36" y="' + (t[0] + 4) + '" text-anchor="end" font-size="11" font-family="Jakarta,sans-serif" font-weight="700" fill="' + T + '" stroke="none">' + t[1] + '</text>';
+    });
+    s += '<path class="perfil-linea" d="' + d + '" stroke="' + V.rojoO + '" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>';
+    /* corchete de los ciclos, debajo de la curva */
+    s += fino('<path d="M106 162v6h154v-6" stroke="' + T + '"/>', 1.6);
+    s += '<text x="183" y="184" text-anchor="middle" font-size="12" font-family="Jakarta,sans-serif" font-weight="700" fill="' + T + '" stroke="none">se repite 35 veces</text>';
+    s += '<g class="perfil-punto">' + fino(c(0, 0, 7, V.ambar), 2) +
+      '<animateMotion id="perfilMov" dur="9s" repeatCount="2" begin="indefinite" rotate="0"><mpath href="#perfilRuta"/></animateMotion></g>';
+    return '<svg class="ilu perfil-pcr" viewBox="0 0 340 196" fill="none" stroke="' + T +
+      '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + s +
+      '<path id="perfilRuta" d="' + d + '" fill="none" stroke="none"/></svg>';
+  }
+
+  /* Siembra por estría: cada cuadrante diluye más el inóculo. */
+  function placaCuadrantes(n) {
+    var cx = 118, cy = 118, R = 100, rad = Math.PI / 180;
+    function pol(r, a) { return [cx + r * Math.cos(a * rad), cy + r * Math.sin(a * rad)]; }
+    function arco(r, a1, a2) {
+      var p = pol(r, a1), q = pol(r, a2);
+      return 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 0 1 ' + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    }
+    var s = c(cx, cy, R, V.ambar) + c(cx, cy, R - 8, 'none');
+    var total = Math.min(4, n);
+    for (var i = 0; i < total; i++) {
+      var base = -108 + i * 86, grueso = [6, 4.6, 3.6, 3][i], radios = [[42, 58, 74, 86], [44, 60, 76], [46, 64, 80], [50, 70]][i];
+      var trazo = '';
+      radios.forEach(function (r, j) { trazo += arco(r, base + j * 3, base + 66 - j * 4); });
+      s += '<g class="cuad' + (i === total - 1 ? ' nuevo' : '') + '">' +
+        fino('<path d="' + trazo + '" stroke="' + V.crema + '" stroke-width="' + grueso + '" fill="none" stroke-linecap="round"/>', 0) + '</g>';
+    }
+    /* colonias sueltas al final del último arrastre */
+    if (total >= 2) {
+      var sueltas = [[], [[0.55, 48], [0.72, 42]], [[0.5, 60], [0.68, 52], [0.85, 46]],
+        [[0.42, 72], [0.58, 62], [0.74, 56], [0.9, 50]]][total - 1];
+      var b = -108 + (total - 1) * 86;
+      sueltas.forEach(function (p) {
+        var q = pol(p[1], b + 34 + p[0] * 36);
+        s += fino('<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="5.2" fill="' + V.crema + '"/>', 1.5);
+      });
+    }
+    return '<svg class="ilu placa-cuad" viewBox="0 0 236 236" fill="none" stroke="' + T +
+      '" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">' + s + '</svg>';
+  }
+
   window.ILU = {
     escena: function (id) { return E[id] ? E[id]() : ''; },
     tiene: function (id) { return !!E[id]; },
@@ -579,6 +698,12 @@
     celulaGramViva: celulaGramViva,
     gramColores: GRAM_COL,
     anillo: anillo,
+    placaHalo: placaHalo,
+    tuboTurbidez: tuboTurbidez,
+    pipeta: pipetaSVG,
+    pipetas: PIPETAS,
+    perfilPCR: perfilPCR,
+    placaCuadrantes: placaCuadrantes,
     diluciones: serieDiluciones,
     placaContador: placaContador,
     celulaGram: celulaGram,

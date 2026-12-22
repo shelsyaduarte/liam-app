@@ -203,6 +203,9 @@
     ['micro', 'Microbiología mínima', 'bacteria', 'Tarjetas para ferias y visitas escolares'],
     ['colores', 'Colores de la biotecnología', 'hoja', 'Las diez ramas y qué hace cada una'],
     ['quimica', 'Unidades y seguridad', 'matraz', 'Concentración, moles y pictogramas'],
+    ['antibiograma', 'Leer un antibiograma', 'regla', 'Mide el halo y decide sensible o resistente'],
+    ['pipeta', 'Elegir la micropipeta', 'pipeta', 'Qué pipeta usar para cada volumen'],
+    ['siembra', 'Sembrar por estría', 'asa', 'Cuadrante por cuadrante hasta aislar'],
     ['quiz', 'Ponte a prueba', 'escudo', 'Diez preguntas del laboratorio']
   ];
   V.ciencia = function () {
@@ -213,7 +216,8 @@
       }).join('') + '</div>';
   };
   V.cienciaMod = function (id) {
-    var f = { codigo: modCodigo, tabla: modTabla, pcr: modPCR, gram: modGram, colores: modColores, micro: modMicro, quimica: modQuimica, quiz: modQuiz }[id];
+    var f = { codigo: modCodigo, tabla: modTabla, pcr: modPCR, gram: modGram, colores: modColores, micro: modMicro,
+      quimica: modQuimica, quiz: modQuiz, antibiograma: modAntibiograma, pipeta: modPipeta, siembra: modSiembra }[id];
     return f ? f() : V.ciencia();
   };
 
@@ -241,11 +245,11 @@
     var r = [34, 74, 112, 150, 206];
     BASES.forEach(function (b1, i) {
       var a1 = i * 90, a2 = a1 + 90;
-      s += '<path class="seg" d="' + arco(c, c, r[0], r[1], a1, a2) + '" fill="' + COLB[b1] + '" stroke="#fff" stroke-width="1.5"/>';
+      s += '<path class="seg anillo-1" style="--i:' + i + '" d="' + arco(c, c, r[0], r[1], a1, a2) + '" fill="' + COLB[b1] + '" stroke="#fff" stroke-width="1.5"/>';
       s += texto(c, c, (r[0] + r[1]) / 2, a1 + 45, b1, 21, '#fff');
       BASES.forEach(function (b2, j) {
         var b1a = a1 + j * 22.5, b2a = b1a + 22.5;
-        s += '<path class="seg" d="' + arco(c, c, r[1], r[2], b1a, b2a) + '" fill="' + COLB[b2] + '" fill-opacity=".82" stroke="#fff" stroke-width="1.2"/>';
+        s += '<path class="seg anillo-2" style="--i:' + (i * 4 + j) + '" d="' + arco(c, c, r[1], r[2], b1a, b2a) + '" fill="' + COLB[b2] + '" fill-opacity=".82" stroke="#fff" stroke-width="1.2"/>';
         s += texto(c, c, (r[1] + r[2]) / 2, b1a + 11.25, b2, 14, '#fff');
         var grupo = [], prev = null, ini = 0;
         BASES.forEach(function (b3, k) {
@@ -338,7 +342,7 @@
       var p = posicion(e);
       if (!p.c) return;
       h += '<button class="el' + (e.bio ? ' bio' : '') + '" data-a="el" data-z="' + e.z + '" style="grid-row:' + p.r + ';grid-column:' + p.c +
-        ';background:' + COLCAT[e.c] + '" aria-label="' + esc(e.n) + '"><span class="z">' + e.z + '</span><span class="s">' + e.s + '</span></button>';
+        ';background:' + COLCAT[e.c] + ';--i:' + e.z + '" aria-label="' + esc(e.n) + '"><span class="z">' + e.z + '</span><span class="s">' + e.s + '</span></button>';
     });
     h += '<div style="grid-row:9;grid-column:1/3"></div></div></div>';
     h += '<div id="elDet" class="card pad" style="margin-top:13px"><div class="lede" style="margin:0">Elige un elemento para ver su masa atómica y, cuando lo haya, su papel en el laboratorio.</div></div>';
@@ -385,6 +389,10 @@
           '<div style="font-size:.92rem;color:var(--suave);line-height:1.45">' + esc(e.d) + '</div></div></div>';
       }).join('') + '</div>' +
       '<button class="btn ancho" data-a="pcr-anim" style="margin-top:11px">' + ico('play') + 'Ver un ciclo</button></section>';
+    h += '<section><div class="rot">' + ico('termociclador') + 'El programa, visto como temperatura</div>' +
+      lamina(ILU() ? ILU().perfilPCR() : '', 'crema') +
+      '<button class="btn fantasma ancho" data-a="perfil-anim">' + ico('play') + 'Recorrer el programa</button>' +
+      '<div class="nota" style="margin-top:11px">Desnaturalización inicial, luego el ciclo de tres temperaturas que se repite, extensión final y conservación a 4 °C.</div></section>';
     h += '<section><div class="rot">' + ico('calculadora') + 'Cuántas copias</div><div class="campo">' +
       '<label for="ciclos">Ciclos: <span id="ciclosN" class="num">30</span></label>' +
       '<input id="ciclos" type="range" min="1" max="40" value="30" data-a="pcr-ciclos"></div>' +
@@ -563,6 +571,127 @@
         (quiz.i === PREGUNTAS.length - 1 ? 'Ver resultado' : 'Siguiente') + ico('ch') + '</button>' : '');
   }
 
+
+  var perfilT = 0;
+
+  /* Antibiograma: medir el halo y decidir */
+  var ANTIBIOTICOS = [
+    { id: 'cip', n: 'Ciprofloxacino 5 µg', org: 'Enterobacterales', s: 26, r: 21 },
+    { id: 'gen', n: 'Gentamicina 10 µg', org: 'Enterobacterales', s: 15, r: 12 },
+    { id: 'fox', n: 'Cefoxitina 30 µg', org: 'Staphylococcus aureus', s: 22, r: 21,
+      extra: 'Es el disco que predice resistencia a meticilina: por debajo del corte se informa como MRSA.' }
+  ];
+  var anti = { ab: 'cip', halo: 24, mcf: 0.5 };
+  function modAntibiograma() {
+    var h = window.cabeceraUI('Leer un antibiograma', 'Mueve el halo y mira cómo cambia la interpretación.', true);
+    h += '<div id="abSim"></div>';
+    h += '<section style="margin-top:22px"><div class="rot">' + ico('tubo') + 'Antes del halo: el inóculo</div>' +
+      '<div id="mcfSim"></div></section>';
+    h += '<section>' + window.filaUI('#/protocolo/kirby-bauer', 'placa', 'violeta', 'Protocolo completo del antibiograma', 'Inóculo, siembra, discos y control de calidad') + '</section>';
+    return h;
+  }
+  function pintaAnti() {
+    var caja = window.$('#abSim');
+    if (!caja) return;
+    var ab = ANTIBIOTICOS.filter(function (x) { return x.id === anti.ab; })[0];
+    var cat = anti.halo >= ab.s ? 's' : anti.halo <= ab.r ? 'r' : 'i';
+    var txt = { s: ['S', 'Sensible', 'El antibiótico inhibe el crecimiento a la dosis habitual.'],
+      i: ['I', 'Intermedio', 'Zona gris: depende del sitio de infección y de la dosis.'],
+      r: ['R', 'Resistente', 'No se espera respuesta clínica con este antibiótico.'] }[cat];
+    caja.innerHTML =
+      '<div class="pestanas">' + ANTIBIOTICOS.map(function (x) {
+        return '<button class="pestana" aria-selected="' + (x.id === anti.ab) + '" data-a="ab-sel" data-id="' + x.id + '">' + esc(x.n.split(' ')[0]) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="lamina crema sim-env">' + (ILU() ? ILU().placaHalo(anti.halo) : '') + '</div>' +
+      '<div class="campo"><label for="haloR">Diámetro del halo: <strong>' + anti.halo + ' mm</strong></label>' +
+      '<input id="haloR" type="range" min="6" max="40" value="' + anti.halo + '" data-a="ab-halo"></div>' +
+      '<div class="veredicto ' + cat + '"><span class="let">' + txt[0] + '</span><span>' + txt[1] +
+      '<br><span class="d">' + txt[2] + '</span></span></div>' +
+      '<div class="nota" style="margin-top:12px"><strong>' + esc(ab.n) + '</strong> frente a <em>' + esc(ab.org) + '</em>: ' +
+      'S ≥ ' + ab.s + ' mm' + (ab.s - ab.r > 1 ? ', I de ' + (ab.r + 1) + ' a ' + (ab.s - 1) + ' mm' : '') + ', R ≤ ' + ab.r + ' mm. ' +
+      (ab.extra ? esc(ab.extra) + ' ' : '') +
+      'Puntos de corte del CLSI M100; cambian cada año, así que confirma siempre con la edición vigente.</div>';
+    var m = window.$('#mcfSim');
+    if (m) {
+      var ufc = anti.mcf * 3;
+      m.innerHTML = '<div class="lamina crema sim-env">' + (ILU() ? ILU().tuboTurbidez(anti.mcf) : '') + '</div>' +
+        '<div class="campo"><label for="mcfR">Turbidez del inóculo: <strong>' + anti.mcf.toFixed(1) + ' McFarland</strong></label>' +
+        '<input id="mcfR" type="range" min="0.1" max="4" step="0.1" value="' + anti.mcf + '" data-a="ab-mcf"></div>' +
+        '<div class="nota">Equivale a unas ' + U.cient(ufc * 1e8) + ' UFC/mL. ' +
+        (Math.abs(anti.mcf - 0.5) < 0.08 ? 'Es la turbidez correcta para el antibiograma.' :
+          anti.mcf > 0.5 ? 'Demasiado denso: los halos salen más chicos y una cepa sensible puede informarse como resistente.' :
+            'Muy claro: los halos salen más grandes y una cepa resistente puede informarse como sensible.') + '</div>';
+    }
+  }
+
+  /* Qué micropipeta usar */
+  var pip = { m: 'p200', v: 150 };
+  function modPipeta() {
+    var h = window.cabeceraUI('Elegir la micropipeta', 'El error más común al empezar: usar la pipeta equivocada.', true);
+    h += '<div id="pipSim"></div>';
+    h += '<section style="margin-top:20px"><div class="rot">' + ico('lista') + 'Reglas que evitan errores</div><div class="rejilla">' +
+      [['No bajes del 10 % del volumen nominal', 'En una P1000, medir 20 µL da un error enorme. Usa la P20.'],
+       ['Nunca gires fuera del intervalo', 'Forzar el dial por arriba del máximo descalibra la pipeta.'],
+       ['Moja la punta antes', 'Aspira y expulsa una vez: el líquido que queda en la pared ya no se pierde.'],
+       ['Dos topes', 'El primero aspira y el segundo expulsa. Aspirar con el segundo tope mete de más.'],
+       ['Vertical al aspirar, inclinada al soltar', 'Así no entra líquido al cuerpo de la pipeta.']].map(function (x) {
+        return '<div class="card pad"><div style="font-weight:700;font-size:.97rem">' + esc(x[0]) + '</div>' +
+          '<div style="font-size:.89rem;color:var(--suave);line-height:1.45;margin-top:3px">' + esc(x[1]) + '</div></div>';
+      }).join('') + '</div></section>';
+    return h;
+  }
+  function pintaPip() {
+    var caja = window.$('#pipSim');
+    if (!caja) return;
+    var P = ILU() ? ILU().pipetas : { p20: { n: 'P20', min: 2, max: 20 }, p200: { n: 'P200', min: 20, max: 200 }, p1000: { n: 'P1000', min: 100, max: 1000 } };
+    var m = P[pip.m], fuera = pip.v < m.min || pip.v > m.max, bajo = !fuera && pip.v < m.max * 0.1;
+    var sugerida = null;
+    Object.keys(P).forEach(function (k) { if (!sugerida && pip.v >= P[k].max * 0.1 && pip.v <= P[k].max) sugerida = P[k].n; });
+    caja.innerHTML =
+      '<div class="pestanas igual">' + Object.keys(P).map(function (k) {
+        return '<button class="pestana" aria-selected="' + (k === pip.m) + '" data-a="pip-sel" data-id="' + k + '">' + P[k].n + '</button>';
+      }).join('') + '</div>' +
+      '<div class="lamina crema sim-env">' + (ILU() ? ILU().pipeta(pip.m, pip.v) : '') + '</div>' +
+      '<div class="campo"><label for="pipR">Volumen: <strong>' + (pip.v >= 100 ? Math.round(pip.v) : pip.v.toFixed(1)) + ' µL</strong></label>' +
+      '<input id="pipR" type="range" min="1" max="1000" step="1" value="' + pip.v + '" data-a="pip-vol"></div>' +
+      '<div class="veredicto ' + (fuera ? 'r' : bajo ? 'i' : 's') + '"><span class="let">' + (fuera ? '✕' : bajo ? '!' : '✓') + '</span><span>' +
+      (fuera ? 'Fuera del intervalo de la ' + m.n : bajo ? 'Dentro, pero en el 10 % más bajo' : 'Volumen correcto para la ' + m.n) +
+      '<br><span class="d">' + (fuera ? 'Usa la ' + (sugerida || 'pipeta adecuada') + '.' :
+        bajo ? 'La exactitud cae mucho aquí. Si puedes, usa la ' + (sugerida || 'más chica') + '.' :
+          'Está en el intervalo donde la pipeta es exacta.') + '</span></span></div>';
+  }
+
+  /* Siembra por estría */
+  var cuad = 1;
+  function modSiembra() {
+    var h = window.cabeceraUI('Sembrar por estría', 'Cada cuadrante diluye más, hasta que quedan colonias sueltas.', true);
+    h += '<div id="siembraSim"></div>';
+    h += '<section style="margin-top:20px">' +
+      window.filaUI('#/protocolo/estria', 'asa', 'verde', 'Protocolo de aislamiento por estría', 'Con los tiempos y la incubación') + '</section>';
+    return h;
+  }
+  var CUAD_TXT = [
+    ['Primer cuadrante', 'Descargas el inóculo en estrías apretadas sobre la cuarta parte de la caja. Aquí va a crecer todo junto.'],
+    ['Segundo cuadrante', 'Esterilizas el asa, giras la caja y arrastras tres o cuatro veces desde el borde del primero. Ya llevas menos bacterias.'],
+    ['Tercer cuadrante', 'Otra vez: asa estéril y arrastre desde el anterior. Empiezan a verse colonias separadas.'],
+    ['Cuarto cuadrante', 'El último arrastre deja colonias sueltas. De ahí sale el cultivo puro con el que vas a trabajar.']
+  ];
+  function pintaSiembra() {
+    var caja = window.$('#siembraSim');
+    if (!caja) return;
+    var t = CUAD_TXT[cuad - 1];
+    caja.innerHTML =
+      '<div class="lamina ambar sim-env">' + (ILU() ? ILU().placaCuadrantes(cuad) : '') + '</div>' +
+      '<div class="pestanas igual">' + [1, 2, 3, 4].map(function (i) {
+        return '<button class="pestana" aria-selected="' + (i === cuad) + '" data-a="cuad-sel" data-i="' + i + '">' + i + '</button>';
+      }).join('') + '</div>' +
+      '<div class="card pad"><h3>' + esc(t[0]) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(t[1]) + '</p></div>' +
+      '<div class="rejilla dos" style="margin-top:10px">' +
+      '<button class="btn fantasma" data-a="cuad-reset">' + ico('reiniciar') + 'Empezar de nuevo</button>' +
+      '<button class="btn" data-a="cuad-mas"' + (cuad === 4 ? ' disabled' : '') + '>' + ico('asa') + 'Estriar</button></div>' +
+      (cuad === 4 ? '<div class="nota" style="margin-top:11px">Si no te salen colonias separadas en el cuarto cuadrante, el inóculo era muy abundante o el asa no se esterilizó bien entre pasos.</div>' : '');
+  }
+
   /* ── Acerca de ──────────────────────────────────────────────── */
   V.acerca = function () {
     var L = window.LAB;
@@ -643,6 +772,9 @@
     if (hash === '#/ciencia/pcr') pcrCopias(30);
     if (hash === '#/ciencia/gram') { gramPaso = 0; pintaGram(); }
     if (hash === '#/ciencia/quiz') { quiz = { i: 0, aciertos: 0, resp: null }; pintaQuiz(); }
+    if (hash === '#/ciencia/antibiograma') pintaAnti();
+    if (hash === '#/ciencia/pipeta') pintaPip();
+    if (hash === '#/ciencia/siembra') { cuad = 1; pintaSiembra(); }
   };
 
   var animPCR = null;
@@ -699,6 +831,21 @@
       return true;
     }
     if (a === 'pcr-anim') { correrCiclo(); return true; }
+    if (a === 'perfil-anim') {
+      var mv = document.getElementById('perfilMov'), sv = window.$('.perfil-pcr');
+      if (mv && mv.beginElement && sv && !sinMovimiento()) {
+        sv.classList.add('corriendo');
+        try { mv.beginElement(); } catch (e) {}
+        clearTimeout(perfilT);
+        perfilT = setTimeout(function () { sv.classList.remove('corriendo'); }, 18200);
+      }
+      return true;
+    }
+    if (a === 'ab-sel') { anti.ab = b.getAttribute('data-id'); pintaAnti(); return true; }
+    if (a === 'pip-sel') { pip.m = b.getAttribute('data-id'); pintaPip(); return true; }
+    if (a === 'cuad-sel') { cuad = +b.getAttribute('data-i'); pintaSiembra(); return true; }
+    if (a === 'cuad-mas') { cuad = Math.min(4, cuad + 1); pintaSiembra(); return true; }
+    if (a === 'cuad-reset') { cuad = 1; pintaSiembra(); return true; }
     if (a === 'borrar') {
       if (confirm('¿Borrar los datos guardados en este dispositivo?')) {
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('liam.') === 0) localStorage.removeItem(k); });
@@ -722,5 +869,8 @@
       window.guardar('ig', e2); igCalcula();
     }
     if (t.getAttribute && t.getAttribute('data-a') === 'pcr-ciclos') pcrCopias(+t.value);
+    if (t.getAttribute && t.getAttribute('data-a') === 'ab-halo') { anti.halo = +t.value; pintaAnti(); }
+    if (t.getAttribute && t.getAttribute('data-a') === 'ab-mcf') { anti.mcf = +t.value; pintaAnti(); }
+    if (t.getAttribute && t.getAttribute('data-a') === 'pip-vol') { pip.v = +t.value; pintaPip(); }
   });
 })();

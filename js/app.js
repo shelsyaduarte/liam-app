@@ -327,6 +327,25 @@
   }
   window.tablaHTML = tablaHTML;
 
+  var MAT_ICO = [
+    [/vórtex|vortex/i, 'vortex'], [/hielo/i, 'hielo'], [/autoclave|cinta testigo/i, 'autoclave'],
+    [/centr[ií]fuga/i, 'centrifuga'], [/termociclador/i, 'termociclador'], [/espectrofot|nanodrop/i, 'espectro'],
+    [/microscopio|portaobjetos|inmersión/i, 'microscopio'], [/mechero|flama/i, 'mechero'],
+    [/asa /i, 'asa'], [/congelador|criovial|−70|-70/i, 'frio'], [/baño|bloque seco|°C/i, 'calor'],
+    [/incubadora/i, 'incubadora'], [/balanza|espátula|probeta/i, 'balanza'], [/campana/i, 'campana'],
+    [/bolsa|recipiente rígido|punzocortantes/i, 'residuos'], [/guantes|bata|lentes|respirador|N95/i, 'guantes'],
+    [/regla|calibrador|densitómetro|McFarland/i, 'regla'], [/pinzas/i, 'pinzas'],
+    [/cepas control|ATCC/i, 'escudo'], [/disco/i, 'placa'], [/caja|petri|agar|medio|placa/i, 'placa'],
+    [/hisopo|puntas|pipeta|micropipeta/i, 'pipeta'], [/gel|agarosa|cámara|fuente de poder/i, 'gel'],
+    [/cebador|dNTP|Taq|polimerasa|ADN|marcador/i, 'adn'], [/tubo|tiras de 0.2/i, 'tubo'],
+    [/cultivo|caldo|matraz|erlenmeyer/i, 'matraz'],
+    [/solución|colorante|fucsina|safranina|violeta|lugol|alcohol|etanol|isopropanol|agua|sangre|glicerol|EDTA|lisozima/i, 'gota']
+  ];
+  function iconoMaterial(t) {
+    for (var i = 0; i < MAT_ICO.length; i++) if (MAT_ICO[i][0].test(t)) return MAT_ICO[i][1];
+    return 'check';
+  }
+
   /* ── Vista: protocolos ──────────────────────────────────────── */
   function proto(id) { return window.PROTOCOLOS.filter(function (p) { return p.id === id; })[0]; }
 
@@ -398,13 +417,16 @@
         '</section>';
     }
     if (p.materiales) {
-      h += '<section><div class="rot">Material</div><div class="card pad"><ul style="margin:0;padding-left:19px;line-height:1.65">' +
-        p.materiales.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div></section>';
+      h += '<section><div class="rot">' + ico('lista') + 'Material</div><div class="rejilla">' +
+        p.materiales.map(function (m) {
+          return '<div class="mat"><span class="ficha ' + color + '">' + ico(iconoMaterial(m)) + '</span><span>' + esc(m) + '</span></div>';
+        }).join('') + '</div></section>';
     }
 
-    h += '<section><div class="rot">Procedimiento</div><div class="pasos">';
+    h += '<section><div class="rot">' + ico('bitacora') + 'Procedimiento</div><div class="pasos">';
     pasos.forEach(function (s, i) {
-      h += '<div class="paso"><div class="num">' + (i + 1) + '</div><div><div class="t">' + esc(s.t) + '</div>' +
+      h += '<div class="paso"><div class="paso-ic"><span class="ficha ' + color + '">' + ico(s.icono || 'check') + '</span>' +
+        '<span class="paso-n">' + (i + 1) + '</span></div><div><div class="t">' + esc(s.t) + '</div>' +
         '<div class="d">' + esc(s.d) + '</div>';
       var ex = '';
       if (s.seg) ex += '<button class="chip t" data-a="tmr-nuevo" data-seg="' + s.seg + '" data-nom="' + esc(p.titulo.slice(0, 22) + ' · ' + s.t) + '">' + ico('cronometro') + durTxt(s.seg) + '</button>';
@@ -458,7 +480,9 @@
         '<button class="iconbtn" data-a="runner-luz" aria-label="Pantalla encendida" aria-pressed="' + (app.wake ? 'true' : 'false') + '">' + ico('sol') + '</button></div>';
       h += '<div class="carriles">' + pasos.map(function (_, k) {
         return '<div class="carril ' + (k < i ? 'hecho' : k === i ? 'actual' : '') + '"></div>'; }).join('') + '</div>';
-      h += '<div class="runner-cuerpo"><div class="runner-n">' + (i + 1) + '<small>de ' + pasos.length + '</small></div>' +
+      h += '<div class="runner-cuerpo">' +
+        '<div class="runner-cab"><span class="ficha gr ' + window.AREAS[p.area].color + '">' + ico(s.icono || 'check') + '</span>' +
+        '<span class="runner-n">' + (i + 1) + '<small>de ' + pasos.length + '</small></span></div>' +
         '<div class="runner-t">' + esc(s.t) + '</div><div class="runner-d">' + esc(s.d) + '</div>';
       if (s.aviso) h += '<div class="aviso" style="margin-top:15px">' + ico('alerta') + '<span>' + esc(s.aviso) + '</span></div>';
       if (s.seg) {
@@ -683,7 +707,21 @@
   });
 
   /* ── Arranque ───────────────────────────────────────────────── */
+  function sinMovimiento() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function quitarIntro() {
+    var n = document.getElementById('intro');
+    if (!n) return;
+    var yaVista = false;
+    try { yaVista = sessionStorage.getItem('liam.intro') === '1'; sessionStorage.setItem('liam.intro', '1'); } catch (e) {}
+    if (yaVista || sinMovimiento()) { n.parentNode.removeChild(n); return; }
+    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 1700);
+  }
+
   function iniciar() {
+    quitarIntro();
     if (leer('guantes', false)) {
       document.documentElement.setAttribute('data-guantes', '1');
       var g = $('[data-a="guantes"]'); if (g) g.setAttribute('aria-pressed', 'true');
