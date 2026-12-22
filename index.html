@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LIAM · Laboratorio de Interacción Ambiente-Microorganismo</title>
+<meta name="claude:search" content="Aplicación del Laboratorio de Interacción Ambiente-Microorganismo (LIAM) del Centro de Biotecnología Genómica del IPN, en Reynosa. Calculadoras de banco para microbiología y biología molecular: diluciones, mezcla maestra de PCR, Tm de cebadores, medios de cultivo, UFC y RPM a fuerza g. Protocolos paso a paso con temporizador, el registro de tesis del laboratorio y divulgación con una rueda interactiva del código genético y tabla periódica. Es una app web instalable estilo Lab Hacks, hecha a la medida del laboratorio.">
+<meta name="description" content="Herramientas de cálculo, protocolos y divulgación del Laboratorio de Interacción Ambiente-Microorganismo, CBG-IPN.">
+<meta name="theme-color" content="#6B1030" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1214" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="LIAM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icono-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/icono-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<nav class="nav" aria-label="Secciones">
+  <a href="#/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 10.2 12 3.2l8.6 7v9.2a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6.4H9.2V21H5a1.6 1.6 0 0 1-1.6-1.6z"/></svg><span>Inicio</span></a>
+  <a href="#/calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="2.6" width="15.2" height="18.8" rx="2.2"/><rect x="7.4" y="5.6" width="9.2" height="3.4" rx="1"/><circle cx="8.4" cy="13" r="1.1"/><circle cx="12" cy="13" r="1.1"/><circle cx="15.6" cy="13" r="1.1"/><circle cx="8.4" cy="17.4" r="1.1"/><circle cx="12" cy="17.4" r="1.1"/><circle cx="15.6" cy="17.4" r="1.1"/></svg><span>Cálculo</span></a>
+  <a href="#/protocolos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 3v5.4L5.2 18.3A1.7 1.7 0 0 0 6.7 21h10.6a1.7 1.7 0 0 0 1.5-2.7L14.4 8.4V3"/><path d="M8.4 3h7.2M7.3 14.8h9.4"/></svg><span>Protocolos</span></a>
+  <a href="#/tesis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 1.8 8.2 12 13l10.2-4.8z"/><path d="M5.6 10.4v5.4c0 1.8 2.9 3.2 6.4 3.2s6.4-1.4 6.4-3.2v-5.4"/><path d="M22.2 8.2v6"/></svg><span>Tesis</span></a>
+  <a href="#/ciencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 5 10 5 10 10S7 18 7 21"/><path d="M17 3c0 5-10 5-10 10s10 5 10 8"/><path d="M8.4 7h7.2M8.4 17h7.2"/></svg><span>Divulgación</span></a>
+</nav>
+
+<header class="barra">
+  <a class="marca" href="#/" style="text-decoration:none;color:inherit">
+    <img src="assets/liam-logo.png" alt="Logotipo del laboratorio" width="30" height="30">
+    <span><span class="tit" id="tituloBarra">Inicio</span><br><span class="sub" id="subBarra">LIAM · CBG-IPN</span></span>
+  </a>
+  <div class="barra-acc">
+    <a class="iconbtn" href="#/temporizadores" aria-label="Temporizadores" style="position:relative">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.6v3.8l2.6 1.6M9.6 2.8h4.8M12 2.8v3.2"/></svg>
+      <span id="navTmr" hidden style="position:absolute;top:4px;right:4px;background:var(--guinda);color:#fff;border-radius:9px;min-width:16px;height:16px;font-size:.62rem;display:grid;place-items:center;font-family:PlexMono"></span>
+    </a>
+    <button class="iconbtn" data-a="guantes" aria-pressed="false" aria-label="Modo guantes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21V9.4a1.6 1.6 0 0 1 3.2 0V4.6a1.6 1.6 0 0 1 3.2 0v4.8a1.6 1.6 0 0 1 3.2 0v1.2l1.6 1.4v4.4A4.6 4.6 0 0 1 13.6 21z"/></svg>
+    </button>
+    <a class="iconbtn" href="#/acerca" aria-label="Acerca de">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5.4M12 7.8h.01"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="vista"></main>
+
+<script src="data/elementos.js"></script>
+<script src="data/codigo.js"></script>
+<script src="data/medios.js"></script>
+<script src="data/protocolos.js"></script>
+<script src="data/tesis.js"></script>
+<script src="data/divulgacion.js"></script>
+<script src="js/iconos.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/vistas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
