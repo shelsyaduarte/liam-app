@@ -9,8 +9,8 @@
   "id": "liam-cbg-ipn",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#EEF1F0",
-  "theme_color": "#6B1030",
+  "background_color": "#F7F3EA",
+  "theme_color": "#F7F3EA",
   "categories": ["education", "productivity", "utilities"],
   "icons": [
     { "src": "assets/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
