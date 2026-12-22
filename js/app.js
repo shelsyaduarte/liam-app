@@ -3,7 +3,7 @@
   'use strict';
 
   var U = window.CALC_UTIL, ico = window.ico;
-  var app = { ruta: '', temporizadores: [], contador: 0, tick: null, wake: null, audio: null };
+  var app = { ruta: '', temporizadores: [], contador: 0, colonias: [], tick: null, wake: null, audio: null };
   window.APP = app;
 
   /* ── Utilidades ─────────────────────────────────────────────── */
@@ -162,10 +162,14 @@
       ['#/calc/medios', 'matraz', 'Medios', 'Gramos por volumen'],
       ['#/calc/rcf', 'centrifuga', 'RPM y × g', 'Centrífuga'],
       ['#/temporizadores', 'cronometro', 'Temporizadores', 'Varios a la vez'],
-      ['#/contador', 'placa', 'Contador', 'Colonias']
+      ['#/contador', 'placa', 'Contador', 'Colonias'],
+      ['#/calc/tm', 'termometro', 'Tm de cebadores', 'Y alineamiento'],
+      ['#/calc/gel', 'gel', 'Gel de agarosa', 'Con gel simulado'],
+      ['#/ciencia/codigo', 'adn', 'Código genético', 'Rueda y traductor']
     ];
-    var h = '<section><div class="portada"><img src="assets/liam-logo.png" alt="" width="72" height="72">' +
-      '<div><h1>' + esc(L.nombre) + '</h1><div class="meta">' + esc(L.centro) + ' · ' + esc(L.institucion) + '<br>' + esc(L.sede) + '</div></div></div></section>';
+    var h = '<section><div class="portada"><div class="encab"><img src="assets/liam-logo.png" alt="" width="58" height="58">' +
+      '<div><h1>' + esc(L.nombre) + '</h1><div class="meta">' + esc(L.centro) + ' · ' + esc(L.sede) + '</div></div></div>' +
+      '<div class="lamina verde ajustada" style="margin:0">' + (window.ILU ? window.ILU.escena('inicio') : '') + '</div></div></section>';
 
     var corriendo = app.temporizadores.filter(function (t) { return t.corriendo || (t.sono && t.resto <= 0); });
     if (corriendo.length) {
@@ -187,7 +191,14 @@
       fila('#/protocolos', 'lista', '', 'Ver los ' + window.PROTOCOLOS.length + ' protocolos', 'Microbiología, molecular, resistencia y bioseguridad') +
       '</div></section>';
 
-    h += '<section><div class="dato"><div class="k">¿Sabías que…?</div><p>' + esc(s) + '</p></div></section>';
+    h += '<section><div class="rot">' + ico('mundo') + 'Divulgación</div><div class="rejilla dos">' +
+      [['codigo', 'adn', 'Código genético', 'molecular'], ['tabla', 'calculadora', 'Tabla periódica', 'micro'],
+       ['pcr', 'termociclador', '¿Qué es la PCR?', 'molecular'], ['micro', 'bacteria', 'Microbiología mínima', 'micro']]
+      .map(function (x) {
+        return '<a class="acceso" href="#/ciencia/' + x[0] + '"><span class="ficha guinda">' + ico(x[1]) + '</span>' +
+          '<span class="n">' + esc(x[2]) + '</span></a>';
+      }).join('') + '</div></section>';
+    h += '<section><div class="dato"><span class="ficha">' + ico('info') + '</span><div><div class="k">¿Sabías que…?</div><p>' + esc(s) + '</p></div></div></section>';
     return h;
   }
 
@@ -203,15 +214,22 @@
   function vistaCalc() {
     var grupos = {};
     window.CALCS.forEach(function (c) { (grupos[c.grupo] = grupos[c.grupo] || []).push(c); });
-    var h = '<h1>Herramientas</h1><p class="lede">Cálculos de banco. Las cuentas se actualizan conforme escribes.</p>';
-    Object.keys(grupos).forEach(function (g) {
-      h += '<section><div class="rot">' + esc(g) + '</div><div class="rejilla">' +
-        grupos[g].map(function (c) { return fila('#/calc/' + c.id, c.icono, 'azul', c.nombre, c.desc); }).join('') +
-        '</div></section>';
-    });
-    h += '<section><div class="rot">Utilidades</div><div class="rejilla">' +
+    var nombres = Object.keys(grupos);
+    var iconos = { 'Soluciones': 'gota', 'Biología molecular': 'adn', 'Microbiología': 'placa', 'Equipos': 'centrifuga' };
+    var sel = leer('tabCalc', nombres[0]);
+    if (nombres.indexOf(sel) < 0) sel = nombres[0];
+
+    var h = '<h1>Herramientas</h1><p class="lede">Las cuentas se actualizan conforme escribes.</p>';
+    h += '<div class="pestanas" role="tablist">' + nombres.map(function (n) {
+      return '<button class="pestana" role="tab" aria-selected="' + (n === sel) + '" data-a="tab-calc" data-t="' + esc(n) + '">' +
+        ico(iconos[n] || 'lista') + esc(n) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="rejilla">' + grupos[sel].map(function (c) {
+      return fila('#/calc/' + c.id, c.icono, 'azul', c.nombre, c.desc);
+    }).join('') + '</div>';
+    h += '<section style="margin-top:22px"><div class="rot">' + ico('cronometro') + 'Utilidades</div><div class="rejilla">' +
       fila('#/temporizadores', 'cronometro', 'ambar', 'Temporizadores', 'Varios en paralelo, con alarma') +
-      fila('#/contador', 'placa', 'ambar', 'Contador de colonias', 'Toca para sumar') +
+      fila('#/contador', 'placa', 'ambar', 'Contador de colonias', 'Toca la placa para sumar') +
       '</div></section>';
     return h;
   }
@@ -286,6 +304,7 @@
       if (r.extra && r.extra.length) h += '<div class="secundario">' + r.extra.map(function (e) {
         return '<div class="s"><div class="et">' + esc(e.et) + '</div><div class="v">' + esc(e.v) + '</div></div>';
       }).join('') + '</div>';
+      if (r.visual) h = '<div class="lamina ' + (r.visualTema || '') + '">' + r.visual + '</div>' + h;
       if (r.tabla) h += '<div class="tabla-env" style="margin-top:13px">' + tablaHTML(r.tabla) + '</div>';
       if (r.nota) h += '<div class="nota" style="margin-top:13px">' + esc(r.nota) + '</div>';
     }
@@ -305,11 +324,28 @@
   function proto(id) { return window.PROTOCOLOS.filter(function (p) { return p.id === id; })[0]; }
 
   function vistaProtocolos() {
-    var h = '<h1>Protocolos</h1><p class="lede">Paso a paso, con temporizador en cada tiempo de espera y la fuente al final.</p>';
-    Object.keys(window.AREAS).forEach(function (a) {
+    var areas = Object.keys(window.AREAS);
+    var sel = leer('tabProto', 'todas');
+    if (sel !== 'todas' && areas.indexOf(sel) < 0) sel = 'todas';
+    var iconos = { molecular: 'adn', micro: 'placa', resistencia: 'escudo', bioseguridad: 'campana' };
+
+    var h = '<h1>Protocolos</h1><p class="lede">Paso a paso, con temporizador en cada espera y la fuente al final.</p>';
+    h += '<div class="pestanas" role="tablist">' +
+      '<button class="pestana" role="tab" aria-selected="' + (sel === 'todas') + '" data-a="tab-proto" data-t="todas">' +
+      ico('lista') + 'Todos</button>' +
+      areas.map(function (a) {
+        return '<button class="pestana" role="tab" aria-selected="' + (a === sel) + '" data-a="tab-proto" data-t="' + a + '">' +
+          ico(iconos[a]) + esc(window.AREAS[a].nombre) + '</button>';
+      }).join('') + '</div>';
+
+    if (sel !== 'todas' && window.ILU) {
+      h += '<div class="lamina ' + window.AREAS[sel].color + '" style="display:flex;justify-content:center">' +
+        '<div style="width:120px">' + window.ILU.area(sel) + '</div></div>';
+    }
+    (sel === 'todas' ? areas : [sel]).forEach(function (a) {
       var lista = window.PROTOCOLOS.filter(function (p) { return p.area === a; });
       if (!lista.length) return;
-      h += '<section><div class="rot">' + esc(window.AREAS[a].nombre) + '</div><div class="rejilla">' +
+      h += '<section><div class="rot">' + ico(iconos[a]) + esc(window.AREAS[a].nombre) + '</div><div class="rejilla">' +
         lista.map(function (p) { return fila('#/protocolo/' + p.id, p.icono, window.AREAS[a].color, p.titulo, p.duracion + ' · ' + p.nivel); }).join('') +
         '</div></section>';
     });
@@ -329,6 +365,9 @@
 
     var h = '<button class="volver" data-a="atras">' + ico('atras') + 'Protocolos</button>';
     h += '<div class="proto-cab ' + color + '"><h1>' + esc(p.titulo) + '</h1><div class="sub">' + esc(p.subtitulo) + '</div></div>';
+    if (window.ILU && window.ILU.tiene(p.id)) {
+      h += '<div class="lamina ' + color + '">' + window.ILU.escena(p.id) + '</div>';
+    }
     h += '<div class="marcas" style="margin-bottom:13px"><span class="marca-t ' + color + '">' + esc(window.AREAS[p.area].nombre) + '</span>' +
       '<span class="marca-t">' + esc(p.duracion) + '</span><span class="marca-t">' + esc(p.nivel) + '</span>' +
       '<span class="marca-t">' + pasos.length + ' pasos</span></div>';
@@ -486,12 +525,14 @@
   window.pintarListaTmr = pintarListaTmr;
 
   function vistaContador() {
-    return cabecera('Contador de colonias', 'Toca la placa para sumar. Vibra cada diez.', true) +
-      '<div class="contador" id="cont" role="button" tabindex="0" aria-label="Sumar">' + app.contador + '</div>' +
-      '<div class="rejilla dos" style="margin-top:13px">' +
-      '<button class="btn fantasma" data-a="cont-menos">' + ico('menos') + 'Quitar uno</button>' +
+    return cabecera('Contador de colonias', 'Toca la placa donde veas una colonia. Vibra cada diez.', true) +
+      '<div class="lamina crema"><div class="contador-env" id="cont" role="button" tabindex="0" aria-label="Sumar una colonia">' +
+      (window.ILU ? window.ILU.placaContador(app.colonias) : '') +
+      '<span class="contador-num" id="contNum">' + app.contador + '</span></div></div>' +
+      '<div class="rejilla dos">' +
+      '<button class="btn fantasma" data-a="cont-menos">' + ico('menos') + 'Quitar</button>' +
       '<button class="btn fantasma" data-a="cont-cero">' + ico('reiniciar') + 'Reiniciar</button></div>' +
-      '<div class="nota" style="margin-top:13px">Para pasar el conteo a UFC/mL, abre el recuento en placa.</div>' +
+      '<div class="nota" style="margin-top:13px">Entre 25 y 250 colonias por caja es el intervalo confiable. Para pasarlo a UFC/mL, abre el recuento en placa.</div>' +
       '<div style="margin-top:9px">' + fila('#/calc/ufc', 'calculadora', 'azul', 'Recuento en placa', 'UFC por mililitro') + '</div>';
   }
 
@@ -576,8 +617,10 @@
       return;
     }
     if (a === 'runner') { abrirRunner((app.ruta || location.hash).split('/')[2]); return; }
-    if (a === 'cont-menos') { app.contador = Math.max(0, app.contador - 1); $('#cont').textContent = app.contador; return; }
-    if (a === 'cont-cero') { app.contador = 0; $('#cont').textContent = app.contador; return; }
+    if (a === 'cont-menos') { app.contador = Math.max(0, app.contador - 1); app.colonias.pop(); pintarPlaca(); return; }
+    if (a === 'cont-cero') { app.contador = 0; app.colonias = []; pintarPlaca(); return; }
+    if (a === 'tab-calc') { guardar('tabCalc', b.getAttribute('data-t')); navegar(); return; }
+    if (a === 'tab-proto') { guardar('tabProto', b.getAttribute('data-t')); navegar(); return; }
     if (a === 'guantes') {
       var on = document.documentElement.getAttribute('data-guantes') === '1';
       document.documentElement.setAttribute('data-guantes', on ? '0' : '1');
@@ -588,16 +631,32 @@
     if (window.VISTAS.click && window.VISTAS.click(a, b, ev)) return;
   });
 
+  function pintarPlaca() {
+    var env = $('#cont');
+    if (!env) return;
+    var num = $('#contNum');
+    env.innerHTML = (window.ILU ? window.ILU.placaContador(app.colonias) : '') +
+      '<span class="contador-num" id="contNum">' + app.contador + '</span>';
+    if (num) num.textContent = app.contador;
+  }
   document.addEventListener('pointerdown', function (ev) {
-    if (ev.target.id === 'cont') {
-      app.contador++;
-      ev.target.textContent = app.contador;
-      if (navigator.vibrate) navigator.vibrate(app.contador % 10 === 0 ? [30, 40, 30] : 12);
-    }
+    var env = ev.target.closest && ev.target.closest('#cont');
+    if (!env) return;
+    var sv = env.querySelector('svg'), caja = sv.getBoundingClientRect();
+    var x = (ev.clientX - caja.left) / caja.width * 220, y = (ev.clientY - caja.top) / caja.height * 220;
+    var d = Math.sqrt((x - 110) * (x - 110) + (y - 110) * (y - 110));
+    if (d > 86) { x = 110 + (x - 110) * 86 / d; y = 110 + (y - 110) * 86 / d; }
+    app.contador++;
+    app.colonias.push([Math.round(x), Math.round(y)]);
+    pintarPlaca();
+    if (navigator.vibrate) navigator.vibrate(app.contador % 10 === 0 ? [30, 40, 30] : 12);
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.target.id === 'cont' && (ev.key === 'Enter' || ev.key === ' ')) {
-      ev.preventDefault(); app.contador++; ev.target.textContent = app.contador;
+      ev.preventDefault();
+      var a2 = Math.random() * 6.283, r2 = Math.sqrt(Math.random()) * 82;
+      app.contador++; app.colonias.push([Math.round(110 + Math.cos(a2) * r2), Math.round(110 + Math.sin(a2) * r2)]);
+      pintarPlaca();
     }
   });
 

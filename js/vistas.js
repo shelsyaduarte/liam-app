@@ -3,8 +3,20 @@
   'use strict';
   var ico = window.ico, U = window.CALC_UTIL;
   function esc(s) { return window.esc(s); }
+  function ILU() { return window.ILU; }
   var V = {};
   window.VISTAS = V;
+
+  function lamina(svgStr, tema, extra) {
+    if (!svgStr) return '';
+    return '<div class="lamina ' + (tema || '') + ' ' + (extra || '') + '">' + svgStr + '</div>';
+  }
+  function pestanas(items, sel, accion, igual) {
+    return '<div class="pestanas ' + (igual ? 'igual' : '') + '" role="tablist">' + items.map(function (x) {
+      return '<button class="pestana" role="tab" aria-selected="' + (x[0] === sel) + '" data-a="' + accion +
+        '" data-t="' + esc(x[0]) + '">' + (x[2] ? ico(x[2]) : '') + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+  }
 
   /* ── Mezcla maestra de PCR ──────────────────────────────────── */
   var MM_DEF = [
@@ -23,13 +35,14 @@
   V.mastermix = function (c) {
     var e = mmEstado();
     var h = window.cabeceraUI(c.nombre, c.desc, true);
+    h += lamina(ILU() ? ILU().escena('pcr') : '', 'azul');
     h += '<form id="formMM" autocomplete="off"><div class="rejilla tres">' +
       campoNum('mm_n', 'Reacciones', e.n, 1) + campoNum('mm_vol', 'Volumen (µL)', e.vol, 1) + campoNum('mm_extra', 'Excedente (%)', e.extra, 1) +
       '</div></form>';
-    h += '<div class="rot" style="margin-top:15px">Componentes</div><div id="mmFilas"></div>';
+    h += '<div class="rot">' + ico('gota') + 'Componentes</div><div id="mmFilas"></div>';
     h += '<button class="btn fantasma ancho" data-a="mm-add" style="margin-top:9px">' + ico('mas') + 'Agregar componente</button>';
     h += '<div id="mmSalida"></div>';
-    h += '<button class="btn fantasma ancho" data-a="mm-reset" style="margin-top:11px">' + ico('reiniciar') + 'Volver a los valores de ejemplo</button>';
+    h += '<button class="btn fantasma ancho" data-a="mm-reset" style="margin-top:11px">' + ico('reiniciar') + 'Volver al ejemplo</button>';
     h += '<div class="nota" style="margin-top:13px">' + esc(c.nota) + '</div>';
     return h;
   };
@@ -46,13 +59,14 @@
         '<button class="iconbtn" data-a="mm-del" data-i="' + i + '" aria-label="Quitar">' + ico('cerrar') + '</button></div>';
       if (f.fijo != null) {
         return cab + '<div class="ctrl"><input type="number" inputmode="decimal" step="any" value="' + f.fijo + '" data-mm="fijo" data-i="' + i + '" aria-label="Volumen fijo">' +
-          '<span class="fijo-et">µL fijos</span></div></div>';
+          '<span class="sel" style="display:grid;place-items:center;flex:0 0 116px;background-image:none">µL fijos</span></div></div>';
       }
       return cab + '<div class="rejilla dos">' +
-        '<div class="ctrl"><input type="number" inputmode="decimal" step="any" value="' + f.s + '" data-mm="s" data-i="' + i + '" aria-label="Stock"></div>' +
-        '<div class="ctrl"><input type="number" inputmode="decimal" step="any" value="' + f.f + '" data-mm="f" data-i="' + i + '" aria-label="Final"></div>' +
-        '</div><div class="rejilla dos" style="margin-top:4px"><div class="d" style="font-size:.78rem;color:var(--tinta-3)">Stock (' + esc(f.u) + ')</div>' +
-        '<div class="d" style="font-size:.78rem;color:var(--tinta-3)">Final (' + esc(f.u) + ')</div></div></div>';
+        '<div><div class="ctrl"><input type="number" inputmode="decimal" step="any" value="' + f.s + '" data-mm="s" data-i="' + i + '" aria-label="Stock"></div>' +
+        '<div style="font-size:.76rem;color:var(--tenue);margin-top:4px;font-weight:600">Stock (' + esc(f.u) + ')</div></div>' +
+        '<div><div class="ctrl"><input type="number" inputmode="decimal" step="any" value="' + f.f + '" data-mm="f" data-i="' + i + '" aria-label="Final"></div>' +
+        '<div style="font-size:.76rem;color:var(--tenue);margin-top:4px;font-weight:600">Final (' + esc(f.u) + ')</div></div>' +
+        '</div></div>';
     }).join('');
     mmCalcula();
   }
@@ -61,10 +75,10 @@
     if (!out) return;
     var n = e.n, vol = e.vol, k = n * (1 + e.extra / 100);
     if (!(n > 0) || !(vol > 0)) { out.innerHTML = '<div class="salida mal"><div class="et">Falta algo</div><div class="n2">Indica cuántas reacciones y de qué volumen.</div></div>'; return; }
-    var filas = [], suma = 0, mal = null;
+    var filas = [], suma = 0, mal = null, fijo = 0;
     e.filas.forEach(function (f) {
       var v;
-      if (f.fijo != null) v = +f.fijo;
+      if (f.fijo != null) { v = +f.fijo; fijo += v; }
       else {
         if (!(f.s > 0)) { mal = f.n; return; }
         v = vol * (f.f / f.s);
@@ -73,13 +87,13 @@
       suma += v;
       filas.push([f.n, U.sig(v, 4), U.sig(v * k, 4)]);
     });
-    var agua = vol - suma;
     if (mal) { out.innerHTML = '<div class="salida mal"><div class="et">Revisa ' + esc(mal) + '</div><div class="n2">La concentración final no puede ser mayor que la del stock, y el stock no puede ser cero.</div></div>'; return; }
+    var agua = vol - suma;
     if (agua < 0) { out.innerHTML = '<div class="salida mal"><div class="et">No cabe</div><div class="n2">Los componentes suman ' + U.sig(suma, 4) + ' µL y la reacción es de ' + vol + ' µL. Sube el volumen de reacción o baja alguna concentración.</div></div>'; return; }
     filas.unshift(['Agua libre de nucleasas', U.sig(agua, 4), U.sig(agua * k, 4)]);
     filas.push(['Total', U.sig(vol, 4), U.sig(vol * k, 4)]);
     out.innerHTML = '<div class="salida"><div class="et">Volumen total de la mezcla</div><div class="v">' + U.sig(vol * k, 4) + '<small>µL</small></div>' +
-      '<div class="n2">Para ' + n + ' reacciones con ' + e.extra + ' % de excedente. Reparte ' + U.sig(vol - (e.filas.filter(function (f) { return f.fijo != null; })[0] ? +e.filas.filter(function (f) { return f.fijo != null; })[0].fijo : 0), 4) + ' µL por tubo y agrega el molde aparte.</div></div>' +
+      '<div class="n2">Para ' + n + ' reacciones con ' + e.extra + ' % de excedente. Reparte ' + U.sig(vol - fijo, 4) + ' µL por tubo y agrega el molde aparte.</div></div>' +
       '<div class="tabla-env" style="margin-top:13px">' + window.tablaHTML({ columnas: ['Componente', 'µL/reacción', 'µL totales'], filas: filas }) + '</div>';
   }
 
@@ -94,10 +108,10 @@
     h += '<form id="formIG" autocomplete="off"><div class="rejilla dos">' +
       campoNum('ig_obj', 'Concentración objetivo (ng/µL)', e.obj) + campoNum('ig_vf', 'Volumen final (µL)', e.vf) +
       '</div></form>';
-    h += '<div class="rot" style="margin-top:9px">Muestras</div><div id="igFilas"></div>';
+    h += '<div class="rot">' + ico('tubos') + 'Muestras</div><div id="igFilas"></div>';
     h += '<div class="rejilla dos" style="margin-top:9px">' +
       '<button class="btn fantasma" data-a="ig-add">' + ico('mas') + 'Muestra</button>' +
-      '<button class="btn fantasma" data-a="ig-min">' + ico('menos') + 'Usar la más diluida</button></div>';
+      '<button class="btn fantasma" data-a="ig-min">' + ico('menos') + 'La más diluida</button></div>';
     h += '<div id="igSalida"></div><div class="nota" style="margin-top:13px">' + esc(c.nota) + '</div>';
     return h;
   };
@@ -128,8 +142,8 @@
       '<div class="n2">' + U.sig(e.obj * e.vf, 4) + ' ng en ' + U.sig(e.vf, 4) + ' µL por tubo.' +
       (bajas.length ? ' No alcanza en: ' + esc(bajas.join(', ')) + '.' : '') + '</div></div>' +
       '<div class="tabla-env" style="margin-top:13px">' +
-      window.tablaHTML({ columnas: ['Muestra', 'ng/µL', 'µL de muestra', 'µL de agua'], filas: filas }) + '</div>' +
-      (isFinite(minC) ? '<div class="nota" style="margin-top:11px">La muestra más diluida está en ' + U.sig(minC, 4) + ' ng/µL: por arriba de esa concentración no todas alcanzan.</div>' : '');
+      window.tablaHTML({ columnas: ['Muestra', 'ng/µL', 'µL muestra', 'µL agua'], filas: filas }) + '</div>' +
+      (isFinite(minC) ? '<div class="nota" style="margin-top:11px">La más diluida está en ' + U.sig(minC, 4) + ' ng/µL: por arriba de esa concentración no todas alcanzan.</div>' : '');
   }
 
   /* ── Tesis ──────────────────────────────────────────────────── */
@@ -140,7 +154,7 @@
     T.forEach(function (t) { (t.tema || []).forEach(function (x) { temas[x] = (temas[x] || 0) + 1; }); });
     var orden = Object.keys(temas).sort(function (a, b) { return temas[b] - temas[a]; }).slice(0, 10);
 
-    var h = '<h1>Tesis del laboratorio</h1><p class="lede">Quién trabajó qué, y con qué protocolos. Toca una tesis para ver las técnicas que usa.</p>';
+    var h = '<h1>Tesis del laboratorio</h1><p class="lede">Quién trabajó qué, y con qué protocolos. Toca un protocolo para abrirlo.</p>';
     h += '<div class="filtros" style="margin-bottom:13px">' +
       (T.some(function (t) { return t.estado === 'curso'; }) ? ['todas', 'curso'] : ['todas']).concat(orden).map(function (f) {
         var et = f === 'todas' ? 'Todas' : f === 'curso' ? 'En curso' : f;
@@ -159,57 +173,53 @@
       var ids = Object.keys(prot).slice(0, 4);
       return '<article class="tesis"><div class="ti">' + esc(t.titulo) + '</div>' +
         '<div class="au">' + esc(t.autor) + '</div>' +
-        '<div class="pie"><span class="anio mono">' + t.anio + '</span>' +
+        '<div class="pie"><span class="anio">' + t.anio + '</span>' +
         '<span class="marca-t' + (t.estado === 'curso' ? ' guinda' : '') + '">' + (t.estado === 'curso' ? 'En curso' : t.grado) + '</span>' +
         (t.tema || []).slice(0, 3).map(function (x) { return '<span class="marca-t">' + esc(x) + '</span>'; }).join('') + '</div>' +
-        (t.nota ? '<div class="d" style="font-size:.84rem;color:var(--tinta-3);margin-top:6px">' + esc(t.nota) + '</div>' : '') +
-        (ids.length ? '<div class="pie" style="margin-top:10px;border-top:1px solid var(--linea);padding-top:9px">' +
-          '<span style="font-size:.78rem;color:var(--tinta-3)">Protocolos:</span>' +
+        (t.nota ? '<div style="font-size:.84rem;color:var(--tenue);margin-top:6px">' + esc(t.nota) + '</div>' : '') +
+        (ids.length ? '<div class="pie" style="margin-top:10px;border-top:1px solid var(--linea);padding-top:10px">' +
           ids.map(function (id) {
             var p = window.PROTOCOLOS.filter(function (x) { return x.id === id; })[0];
-            return p ? '<a class="chip" href="#/protocolo/' + id + '">' + ico(p.icono) + esc(p.titulo.length > 26 ? p.titulo.slice(0, 25) + '…' : p.titulo) + '</a>' : '';
+            return p ? '<a class="chip" href="#/protocolo/' + id + '">' + ico(p.icono) + esc(p.titulo.length > 24 ? p.titulo.slice(0, 23) + '…' : p.titulo) + '</a>' : '';
           }).join('') + '</div>' : '') +
         '</article>';
     }).join('') + '</div>';
 
-    h += '<section style="margin-top:24px"><div class="rot">El laboratorio</div>' +
-      '<div class="card pad"><p style="margin:0 0 9px">Responsable: <strong>' + esc(L.responsable) + '</strong></p>' +
+    h += '<section style="margin-top:24px"><div class="rot">' + ico('microscopio') + 'El laboratorio</div>' +
+      '<div class="card pad"><p style="margin:0 0 10px">Responsable: <strong>' + esc(L.responsable) + '</strong></p>' +
       '<div class="marcas">' + L.temas.map(function (t) { return '<span class="marca-t">' + esc(t) + '</span>'; }).join('') + '</div></div></section>';
-    h += '<section>' + '<div class="rot">Estancias</div><div class="card pad"><p>' + esc(L.estancias.texto) + '</p>' +
+    h += '<section><div class="rot">' + ico('tesis') + 'Estancias</div><div class="card pad"><p>' + esc(L.estancias.texto) + '</p>' +
       '<a class="btn ancho" href="' + esc(L.estancias.url) + '" target="_blank" rel="noopener">' + ico('enlace') + 'Registro de estancias</a></div></section>';
-    h += '<section>' + window.filaUI(esc(L.url), 'enlace', '', 'Página oficial del laboratorio', 'CBG-IPN') + '</section>';
+    h += '<section>' + window.filaUI(esc(L.url), 'enlace', '', 'Página oficial del laboratorio', 'cbg.ipn.mx') + '</section>';
     return h;
   };
 
   /* ── Divulgación ────────────────────────────────────────────── */
+  var MODS = [
+    ['codigo', 'Código genético', 'adn', 'Rueda interactiva y traductor de secuencias'],
+    ['tabla', 'Tabla periódica', 'calculadora', '118 elementos, con su papel en el laboratorio'],
+    ['pcr', '¿Qué es la PCR?', 'termociclador', 'Qué lleva el tubo y qué pasa en cada ciclo'],
+    ['gram', 'Tinción de Gram', 'microscopio', 'Simulador paso a paso y pared celular'],
+    ['micro', 'Microbiología mínima', 'bacteria', 'Tarjetas para ferias y visitas escolares'],
+    ['colores', 'Colores de la biotecnología', 'hoja', 'Las diez ramas y qué hace cada una'],
+    ['quimica', 'Unidades y seguridad', 'matraz', 'Concentración, moles y pictogramas'],
+    ['quiz', 'Ponte a prueba', 'escudo', 'Diez preguntas del laboratorio']
+  ];
   V.ciencia = function () {
-    var m = [
-      ['codigo', 'adn', 'Código genético', 'Rueda interactiva y traductor de secuencias'],
-      ['tabla', 'calculadora', 'Tabla periódica', '118 elementos, con su papel en el laboratorio'],
-      ['pcr', 'termociclador', '¿Qué es la PCR?', 'Qué lleva el tubo y qué pasa en cada ciclo'],
-      ['colores', 'hoja', 'Los colores de la biotecnología', 'Las diez ramas y qué hace cada una'],
-      ['micro', 'bacteria', 'Microbiología mínima', 'Tarjetas para ferias y visitas escolares'],
-      ['quimica', 'matraz', 'Unidades y seguridad', 'Concentración, moles y pictogramas']
-    ];
     return '<h1>Divulgación</h1><p class="lede">Material del laboratorio para explicar lo que hacemos, dentro y fuera del CBG.</p>' +
-      '<div class="rejilla">' + m.map(function (x) {
-        return window.filaUI('#/ciencia/' + x[0], x[1], 'guinda', x[2], x[3]);
+      lamina(ILU() ? ILU().escena('inicio') : '', 'verde') +
+      '<div class="rejilla">' + MODS.map(function (x) {
+        return window.filaUI('#/ciencia/' + x[0], x[2], 'guinda', x[1], x[3]);
       }).join('') + '</div>';
   };
-
   V.cienciaMod = function (id) {
-    if (id === 'codigo') return modCodigo();
-    if (id === 'tabla') return modTabla();
-    if (id === 'pcr') return modPCR();
-    if (id === 'colores') return modColores();
-    if (id === 'micro') return modMicro();
-    if (id === 'quimica') return modQuimica();
-    return V.ciencia();
+    var f = { codigo: modCodigo, tabla: modTabla, pcr: modPCR, gram: modGram, colores: modColores, micro: modMicro, quimica: modQuimica, quiz: modQuiz }[id];
+    return f ? f() : V.ciencia();
   };
 
   /* Rueda del código genético */
   var BASES = ['U', 'C', 'A', 'G'];
-  var COLB = { U: '#E0A33E', C: '#4E86C6', A: '#D4616B', G: '#5FA873' };
+  var COLB = { U: '#E0A33E', C: '#6B9CCB', A: '#CE7A72', G: '#5FAE92' };
   var COLAA = { apolar: '#DCE4D6', polar: '#CFE0EC', acido: '#F0D2CD', basico: '#D9D2EE', aromatico: '#EBDCC4', paro: '#3A3A3A' };
 
   function polar(cx, cy, r, a) { var t = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; }
@@ -259,26 +269,25 @@
       });
     });
     s += '<circle cx="' + c + '" cy="' + c + '" r="' + r[0] + '" fill="none" stroke="#fff" stroke-width="1.5"/>';
-    s += '<circle cx="' + c + '" cy="' + c + '" r="13" fill="#fff"/>' + texto(c, c, 0, 0, "5′", 12, '#1b1b1b');
+    s += '<circle cx="' + c + '" cy="' + c + '" r="13" fill="#fff"/>' + texto(c, c, 0, 0, '5′', 12, '#1b1b1b');
     return '<svg class="rueda" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="Rueda del código genético">' + s + '</svg>';
   }
   function modCodigo() {
     var h = window.cabeceraUI('Código genético', 'Se lee del centro hacia afuera: primera, segunda y tercera base.', true);
-    h += '<div class="rueda-env">' + ruedaSVG() + '</div>';
+    h += '<div class="lamina crema"><div class="rueda-env">' + ruedaSVG() + '</div></div>';
     h += '<div id="codDetalle" class="nota">Toca cualquier anillo para ver el codón y su aminoácido.</div>';
-    h += '<section style="margin-top:20px"><div class="rot">Traductor</div>' +
+    h += '<section style="margin-top:20px"><div class="rot">' + ico('adn') + 'Traductor</div>' +
       '<div class="campo"><label for="seqIn">Secuencia de ADN o ARN</label>' +
       '<textarea id="seqIn" class="txtin" rows="3" spellcheck="false">ATGGTTAGCAAAGGCGAAGAACTGTTTACCGGCTAA</textarea></div>' +
-      '<div class="rejilla tres"><div class="campo"><label for="marco">Marco de lectura</label>' +
+      '<div class="rejilla dos"><div class="campo"><label for="marco">Marco de lectura</label>' +
       '<select class="sel" id="marco"><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>' +
       '<option value="r1">−1</option><option value="r2">−2</option><option value="r3">−3</option></select></div>' +
       '<div class="campo"><label for="desdeAug">Empezar en</label><select class="sel" id="desdeAug">' +
-      '<option value="0">El inicio</option><option value="1">El primer AUG</option></select></div>' +
-      '<div class="campo"><label>&nbsp;</label><button class="btn fantasma ancho" data-a="cod-limpiar">Limpiar</button></div></div>' +
+      '<option value="0">El inicio</option><option value="1">El primer AUG</option></select></div></div>' +
       '<div id="trad"></div></section>';
-    h += '<section><div class="rot">Clases de aminoácido</div><div class="marcas">' +
+    h += '<section><div class="rot">' + ico('lista') + 'Clases de aminoácido</div><div class="marcas">' +
       Object.keys(COLAA).map(function (k) {
-        return '<span class="marca-t" style="background:' + COLAA[k] + ';color:' + (k === 'paro' ? '#fff' : '#1b1b1b') + ';border-color:transparent">' + esc(k) + '</span>';
+        return '<span class="marca-t" style="background:' + COLAA[k] + ';color:' + (k === 'paro' ? '#fff' : '#1b1b1b') + '">' + esc(k) + '</span>';
       }).join('') + '</div></section>';
     return h;
   }
@@ -299,7 +308,7 @@
       var cod = s.substr(i, 3), aa = window.CODONES[cod];
       if (!aa) continue;
       var inf = window.AMINOACIDOS[aa];
-      prot += aa === '*' ? '*' : aa;
+      prot += aa;
       html += '<span class="aa aa-' + inf.clase + '" title="' + esc(cod + ' · ' + inf.nombre) + '">' + esc(inf.abr) + '</span> ';
     }
     var out = window.$('#trad');
@@ -331,14 +340,13 @@
       h += '<button class="el' + (e.bio ? ' bio' : '') + '" data-a="el" data-z="' + e.z + '" style="grid-row:' + p.r + ';grid-column:' + p.c +
         ';background:' + COLCAT[e.c] + '" aria-label="' + esc(e.n) + '"><span class="z">' + e.z + '</span><span class="s">' + e.s + '</span></button>';
     });
-    h += '<div style="grid-row:9;grid-column:1/3"></div>';
-    h += '</div></div>';
-    h += '<div id="elDet" class="card pad" style="margin-top:13px"><div class="lede">Elige un elemento para ver su masa atómica y, cuando lo haya, su papel en el laboratorio.</div></div>';
-    h += '<section style="margin-top:17px"><div class="rot">Familias</div><div class="marcas">' +
+    h += '<div style="grid-row:9;grid-column:1/3"></div></div></div>';
+    h += '<div id="elDet" class="card pad" style="margin-top:13px"><div class="lede" style="margin:0">Elige un elemento para ver su masa atómica y, cuando lo haya, su papel en el laboratorio.</div></div>';
+    h += '<section style="margin-top:17px"><div class="rot">' + ico('lista') + 'Familias</div><div class="marcas">' +
       Object.keys(NOMCAT).map(function (k) {
-        return '<span class="marca-t" style="background:' + COLCAT[k] + ';color:#14181B;border-color:transparent">' + esc(NOMCAT[k]) + '</span>';
+        return '<span class="marca-t" style="background:' + COLCAT[k] + ';color:#1B2422">' + esc(NOMCAT[k]) + '</span>';
       }).join('') + '</div></section>';
-    h += '<div class="nota" style="margin-top:13px">Masas atómicas estándar de la IUPAC. Para los elementos sin isótopos estables se indica el número de masa del isótopo más estable.</div>';
+    h += '<div class="nota" style="margin-top:13px">Masas atómicas estándar de la IUPAC. En los elementos sin isótopos estables se indica el número de masa del isótopo más estable.</div>';
     return h;
   }
   function pintaElemento(z) {
@@ -346,83 +354,134 @@
     if (!e || !d) return;
     window.$$('.el').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-z') === String(z)); });
     d.innerHTML = '<div style="display:flex;gap:14px;align-items:flex-start">' +
-      '<div style="width:68px;height:68px;border-radius:10px;display:grid;place-items:center;background:' + COLCAT[e.c] + ';color:#14181B;flex:none">' +
-      '<div style="font-family:PlexCond;font-weight:700;font-size:1.7rem;line-height:1">' + e.s + '</div>' +
-      '<div class="mono" style="font-size:.7rem">' + e.z + '</div></div>' +
-      '<div><h3>' + esc(e.n) + '</h3><div class="mono" style="font-size:.92rem;color:var(--tinta-2)">' +
+      '<div style="width:70px;height:70px;border-radius:17px;display:grid;place-items:center;background:' + COLCAT[e.c] + ';color:#1B2422;flex:none">' +
+      '<div style="font-family:var(--serif);font-weight:600;font-size:1.8rem;line-height:1">' + e.s + '</div>' +
+      '<div style="font-size:.7rem;font-weight:700">' + e.z + '</div></div>' +
+      '<div><h3>' + esc(e.n) + '</h3><div style="font-size:.92rem;color:var(--suave);font-weight:600">' +
       (e.m ? U.sig(e.m, 6) + ' g/mol' : 'masa no establecida') + '</div>' +
-      '<div class="marcas" style="margin-top:7px"><span class="marca-t">' + esc(NOMCAT[e.c]) + '</span>' +
+      '<div class="marcas" style="margin-top:8px"><span class="marca-t">' + esc(NOMCAT[e.c]) + '</span>' +
       '<span class="marca-t">periodo ' + e.p + '</span>' + (e.g ? '<span class="marca-t">grupo ' + e.g + '</span>' : '') +
       (e.en ? '<span class="marca-t">χ ' + e.en + '</span>' : '') + '</div></div></div>' +
-      (e.bio ? '<div class="dato" style="margin-top:12px"><div class="k">En el laboratorio</div><p>' + esc(e.bio) + '</p></div>' : '');
+      (e.bio ? '<div class="dato" style="margin-top:13px"><span class="ficha">' + ico('matraz') + '</span><div><div class="k">En el laboratorio</div><p>' + esc(e.bio) + '</p></div></div>' : '');
   }
 
   /* PCR */
   function modPCR() {
     var P = window.PCR_EXPLICA;
     var h = window.cabeceraUI(P.titulo, 'Reacción en cadena de la polimerasa', true);
-    h += '<div class="dato"><p>' + esc(P.entrada) + '</p></div>';
-    h += '<section style="margin-top:18px"><div class="rot">Qué lleva el tubo</div><div class="rejilla">' +
-      P.ingredientes.map(function (i) {
-        return '<div class="color-bt"><span class="color-pt" style="background:' + i.color + '"></span>' +
-          '<div><div class="n">' + esc(i.n) + '</div><div style="font-size:.9rem;color:var(--tinta-2);line-height:1.45">' + esc(i.d) + '</div></div></div>';
+    h += '<div class="dato"><span class="ficha">' + ico('termociclador') + '</span><div><p style="margin:0">' + esc(P.entrada) + '</p></div></div>';
+    h += '<section style="margin-top:18px"><div class="rot">' + ico('tubo') + 'Qué lleva el tubo</div>' +
+      lamina(ILU() ? ILU().pcrEtiquetado() : '', 'azul') +
+      '<div class="rejilla">' + P.ingredientes.map(function (i) {
+        return '<div class="color-bt"><span class="color-pt" style="background:' + i.color + '22"><i style="background:' + i.color + '"></i></span>' +
+          '<div><div class="n">' + esc(i.n) + '</div><div style="font-size:.9rem;color:var(--suave);line-height:1.45">' + esc(i.d) + '</div></div></div>';
       }).join('') + '</div></section>';
-    h += '<section><div class="rot">Qué pasa en cada ciclo</div><div class="ciclo-pcr" id="cicloPCR">' +
+    h += '<section><div class="rot">' + ico('reiniciar') + 'Qué pasa en cada ciclo</div><div class="rejilla" id="cicloPCR">' +
       P.etapas.map(function (e, i) {
         return '<div class="etapa" data-et="' + i + '"><div class="temp">' + esc(e.t) + '</div>' +
-          '<div><div style="font-family:PlexCond;font-weight:700;font-size:1.05rem">' + esc(e.n) + '</div>' +
-          '<div style="font-size:.92rem;color:var(--tinta-2);line-height:1.45">' + esc(e.d) + '</div></div></div>';
+          '<div><div style="font-weight:700;font-size:1.02rem">' + esc(e.n) + '</div>' +
+          '<div style="font-size:.92rem;color:var(--suave);line-height:1.45">' + esc(e.d) + '</div></div></div>';
       }).join('') + '</div>' +
       '<button class="btn ancho" data-a="pcr-anim" style="margin-top:11px">' + ico('play') + 'Ver un ciclo</button></section>';
-    h += '<section><div class="rot">Cuántas copias</div><div class="campo"><label for="ciclos">Ciclos</label>' +
-      '<input id="ciclos" type="range" min="1" max="40" value="30" style="width:100%" data-a="pcr-ciclos"></div>' +
+    h += '<section><div class="rot">' + ico('calculadora') + 'Cuántas copias</div><div class="campo">' +
+      '<label for="ciclos">Ciclos: <span id="ciclosN" class="num">30</span></label>' +
+      '<input id="ciclos" type="range" min="1" max="40" value="30" data-a="pcr-ciclos"></div>' +
       '<div class="salida"><div class="et">Copias a partir de una molécula</div><div class="v" id="pcrCopias">1.07 × 10^9</div>' +
       '<div class="n2" id="pcrTxt">30 ciclos</div></div></section>';
     h += '<div class="nota">' + esc(P.cierre) + '</div>';
     h += '<section style="margin-top:15px">' + window.filaUI('#/protocolo/pcr', 'termociclador', 'azul', 'Protocolo de PCR del laboratorio', 'Mezcla maestra, programa y controles') + '</section>';
     return h;
   }
+  function pcrCopias(n) {
+    var e = window.$('#pcrCopias'), t = window.$('#pcrTxt'), c = window.$('#ciclosN');
+    if (!e) return;
+    e.textContent = U.cient(Math.pow(2, n));
+    if (c) c.textContent = n;
+    t.textContent = n + ' ciclos · ' + (n < 20 ? 'todavía no se ve en gel' : n < 30 ? 'ya es visible en gel' : 'la reacción empieza a saturarse');
+  }
+
+  /* Simulador de tinción de Gram */
+  var GRAM_PASOS = [
+    { t: 'Frotis fijado', d: 'Las células están pegadas al portaobjetos y todavía no tienen color.' },
+    { t: 'Cristal violeta · 1 min', d: 'Todas las células se tiñen de morado, sin importar su pared.' },
+    { t: 'Lugol · 1 min', d: 'El yodo forma un complejo grande con el cristal violeta dentro de la célula.' },
+    { t: 'Alcohol-acetona · 3 a 15 s', d: 'La pared gruesa retiene el complejo; la delgada lo suelta y queda incolora. Este es el paso crítico.' },
+    { t: 'Safranina · 30 s a 1 min', d: 'Las células ya decoloradas toman el rosa. Las moradas siguen moradas.' }
+  ];
+  var gramPaso = 0;
+  function modGram() {
+    var h = window.cabeceraUI('Tinción de Gram', 'Mueve el paso y mira qué le pasa a cada célula.', true);
+    h += '<div id="gramSim"></div>';
+    h += '<section style="margin-top:20px"><div class="rot">' + ico('microscopio') + 'Por qué pasa esto</div>' +
+      lamina(ILU() ? ILU().paredCelular() : '', 'violeta') +
+      '<div class="nota">La diferencia está en el grosor del peptidoglicano. En las Gram positivas es una malla gruesa que atrapa el complejo cristal violeta-yodo; en las Gram negativas es delgada y además hay una membrana externa que el alcohol disuelve.</div></section>';
+    h += '<section>' + window.filaUI('#/protocolo/gram', 'microscopio', 'verde', 'Protocolo completo de la tinción', 'Con tiempos, controles y avisos') + '</section>';
+    return h;
+  }
+  function pintaGram() {
+    var cont = window.$('#gramSim');
+    if (!cont) return;
+    var p = GRAM_PASOS[gramPaso];
+    cont.innerHTML =
+      '<div class="pestanas igual" style="margin-bottom:12px">' + GRAM_PASOS.map(function (_, i) {
+        return '<button class="pestana" aria-selected="' + (i === gramPaso) + '" data-a="gram-paso" data-i="' + i + '">' + (i + 1) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="rejilla dos">' +
+      '<div class="lamina violeta" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGram(gramPaso, 'pos') : '') +
+      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram positiva</div></div>' +
+      '<div class="lamina rosa" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGram(gramPaso, 'neg') : '') +
+      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram negativa</div></div></div>' +
+      '<div class="card pad" style="margin-top:12px"><h3>' + esc(p.t) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(p.d) + '</p></div>' +
+      '<div class="rejilla dos" style="margin-top:10px">' +
+      '<button class="btn fantasma" data-a="gram-prev"' + (gramPaso === 0 ? ' disabled' : '') + '>' + ico('atras') + 'Atrás</button>' +
+      '<button class="btn" data-a="gram-next"' + (gramPaso === GRAM_PASOS.length - 1 ? ' disabled' : '') + '>Siguiente' + ico('ch') + '</button></div>';
+  }
 
   /* Colores, microbiología mínima, química */
   function modColores() {
     var h = window.cabeceraUI('Los colores de la biotecnología', 'Cada rama tiene su color. El laboratorio trabaja sobre todo en la gris, la roja y la verde.', true);
     h += '<div class="rejilla">' + window.COLORES_BIOTEC.map(function (c) {
-      return '<div class="color-bt"><span class="color-pt" style="background:' + c.hex + '"></span>' +
+      return '<div class="color-bt"><span class="color-pt" style="background:' + c.hex + '1f"><i style="background:' + c.hex + '"></i></span>' +
         '<div style="min-width:0"><div class="n">' + esc(c.n) + '</div><div class="t">' + esc(c.t) + '</div>' +
         '<ul>' + c.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div></div>';
     }).join('') + '</div>';
     h += '<div class="nota" style="margin-top:15px">Material de divulgación del Laboratorio de Interacción Ambiente-Microorganismo, CBG-IPN.</div>';
     return h;
   }
+  var BICHO_DE = { microscopio: 'bacteria', bacteria: 'bacteria', mundo: 'alga', hoja: 'hongo', placa: 'bacteria', manos: 'virus' };
   function modMicro() {
     var M = window.MICRO_MINIMA;
     var h = window.cabeceraUI(M.titulo, M.subtitulo, true);
-    h += '<div class="rejilla">' + M.tarjetas.map(function (t, i) {
+    h += '<div class="rejilla dos">' + M.tarjetas.map(function (t, i) {
+      var dibujo = ILU() ? ILU().bicho(['microscopio', 'bacteria', 'alga', 'hongo', 'parasito', 'virus'][i] || 'bacteria') : '';
       return '<div class="flip" data-a="flip" data-i="' + i + '"><div class="flip-in">' +
-        '<div class="flip-c"><span class="ficha guinda">' + ico(t.icono) + '</span><div class="q">' + esc(t.p) + '</div>' +
-        '<div class="pista">Toca para ver la respuesta</div></div>' +
+        '<div class="flip-c">' + dibujo + '<div class="q">' + esc(t.p) + '</div>' +
+        '<div class="pista">Tócala</div></div>' +
         '<div class="flip-c flip-b"><div class="a">' + esc(t.r) + '</div></div></div></div>';
     }).join('') + '</div>';
-    h += '<div class="nota" style="margin-top:15px">' + esc(M.credito) + '</div>';
+    h += '<section style="margin-top:18px"><div class="rot">' + ico('bacteria') + 'Los cinco tipos de microbio</div><div class="rejilla tres">' +
+      [['bacteria', 'Bacterias'], ['virus', 'Virus'], ['hongo', 'Hongos'], ['alga', 'Algas'], ['parasito', 'Parásitos']].map(function (b) {
+        return '<div class="lamina crema" style="margin:0;text-align:center">' + (ILU() ? ILU().bicho(b[0]) : '') +
+          '<div style="font-size:.8rem;font-weight:700;color:#2A3230;padding-bottom:6px">' + b[1] + '</div></div>';
+      }).join('') + '</div></section>';
+    h += '<div class="nota">' + esc(M.credito) + '</div>';
     return h;
   }
   function modQuimica() {
     var h = window.cabeceraUI('Unidades y seguridad', 'Lo que hay que tener a la mano al preparar una solución.', true);
-    h += '<section><div class="rot">Unidades de concentración</div><div class="rejilla">' +
+    h += '<section><div class="rot">' + ico('matraz') + 'Unidades de concentración</div><div class="rejilla">' +
       window.CONCENTRACION.map(function (c) {
-        return '<div class="card pad"><div style="font-family:PlexCond;font-weight:700">' + esc(c.n) + '</div>' +
-          '<div class="mono" style="color:var(--guinda);font-size:.95rem;margin:4px 0">' + esc(c.f) + '</div>' +
-          '<div style="font-size:.89rem;color:var(--tinta-2);line-height:1.45">' + esc(c.d) + '</div></div>';
+        return '<div class="card pad"><div style="font-weight:700">' + esc(c.n) + '</div>' +
+          '<div class="mono" style="color:var(--pri);font-size:.92rem;margin:5px 0">' + esc(c.f) + '</div>' +
+          '<div style="font-size:.89rem;color:var(--suave);line-height:1.45">' + esc(c.d) + '</div></div>';
       }).join('') + '</div></section>';
-    h += '<section><div class="rot">De gramos a moles</div><div class="card pad">' +
-      '<div class="mono" style="line-height:2;font-size:.95rem">' +
-      'n (mol) = masa (g) ÷ masa molar (g/mol)<br>' +
-      'partículas = n × 6.022 × 10²³<br>' +
-      'V de un gas ideal a TPE = n × 22.4 L</div></div>' +
+    h += '<section><div class="rot">' + ico('balanza') + 'De gramos a moles</div><div class="card pad">' +
+      '<div class="mono" style="line-height:2.1;font-size:.93rem">' +
+      'n (mol) = masa (g) ÷ masa molar (g/mol)<br>partículas = n × 6.022 × 10²³<br>V de un gas ideal a TPE = n × 22.4 L</div></div>' +
       '<div style="margin-top:9px">' + window.filaUI('#/calc/peso-molecular', 'calculadora', 'azul', 'Calcular un peso molecular', 'Desde la fórmula química') + '</div></section>';
-    h += '<section><div class="rot">Pictogramas de seguridad</div><div class="rejilla tres">' +
+    h += '<section><div class="rot">' + ico('alerta') + 'Pictogramas de seguridad</div><div class="rejilla tres">' +
       window.PICTOGRAMAS.map(function (p) {
-        return '<button class="card pic" data-a="pic" data-id="' + p.id + '">' + rombo(p.id) + '<span class="n">' + esc(p.n) + '</span></button>';
+        return '<button class="pic" data-a="pic" data-id="' + p.id + '">' + rombo(p.id) + '<span class="n">' + esc(p.n) + '</span></button>';
       }).join('') + '</div><div id="picDet" class="nota" style="margin-top:11px">Toca un pictograma para ver un ejemplo del laboratorio.</div></section>';
     return h;
   }
@@ -442,38 +501,90 @@
       '<g fill="none" stroke="#1b1b1b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + g + '</g></svg>';
   }
 
+  /* Quiz */
+  var PREGUNTAS = [
+    { p: '¿En qué medio selectivo se aísla Vibrio?', o: ['Agar MacConkey', 'Agar TCBS', 'Agar Sabouraud', 'Agar Baird-Parker'], r: 1,
+      e: 'El TCBS usa pH 8.6, bilis y 1 % de NaCl para frenar a casi todo lo demás.' },
+    { p: '¿Qué medio no se esteriliza en autoclave?', o: ['Mueller-Hinton', 'Agar nutritivo', 'TCBS', 'Caldo BHI'], r: 2,
+      e: 'El TCBS solo se calienta hasta ebullición: el autoclave lo degrada.' },
+    { p: '¿Qué disco predice la resistencia a meticilina en Staphylococcus aureus?', o: ['Oxacilina', 'Cefoxitina', 'Penicilina', 'Vancomicina'], r: 1,
+      e: 'La cefoxitina es mejor inductora y es la que recomienda el CLSI.' },
+    { p: 'En la tinción de Gram, ¿cuál es el paso crítico?', o: ['El cristal violeta', 'El lugol', 'La decoloración', 'La safranina'], r: 2,
+      e: 'De más, las Gram positivas se ven negativas. Es cuestión de segundos.' },
+    { p: 'Una A260 de 0.2 en ADN de doble cadena equivale a', o: ['2 ng/µL', '10 ng/µL', '50 ng/µL', '100 ng/µL'], r: 1,
+      e: '0.2 × 50 ng/µL = 10 ng/µL. El factor 50 es solo para doble cadena.' },
+    { p: 'El estándar 0.5 de McFarland equivale a', o: ['1.5 × 10⁶ UFC/mL', '1.5 × 10⁸ UFC/mL', '3 × 10⁸ UFC/mL', '1 × 10¹⁰ UFC/mL'], r: 1,
+      e: 'Es el inóculo del antibiograma. Más denso achica los halos.' },
+    { p: 'Si una PCR no amplifica, ¿qué se ajusta primero?', o: ['El MgCl₂ y la temperatura de alineamiento', 'El número de ciclos', 'La marca de los tubos', 'El volumen final'], r: 0,
+      e: 'El magnesio y la Ta son los dos que más mueven el resultado.' },
+    { p: '¿De qué color se ven las bacterias Gram negativas?', o: ['Moradas', 'Rosas', 'Verdes', 'Incoloras'], r: 1,
+      e: 'Se decoloran y toman la safranina del final.' },
+    { p: '¿En qué bolsa van los cultivos ya inactivados, según la NOM-087?', o: ['Amarilla', 'Roja', 'Negra', 'Transparente'], r: 1,
+      e: 'Roja para cultivos y cepas. La amarilla es para tejidos y órganos.' },
+    { p: '¿Cuántas colonias por caja se consideran contables?', o: ['De 1 a 10', 'De 25 a 250', 'De 300 a 500', 'Las que se puedan contar'], r: 1,
+      e: 'Fuera de ese intervalo el recuento pierde confiabilidad.' }
+  ];
+  var quiz = { i: 0, aciertos: 0, resp: null };
+  function modQuiz() {
+    return window.cabeceraUI('Ponte a prueba', 'Diez preguntas con lo que se usa en el laboratorio.', true) + '<div id="quizCaja"></div>';
+  }
+  function pintaQuiz() {
+    var caja = window.$('#quizCaja');
+    if (!caja) return;
+    if (quiz.i >= PREGUNTAS.length) {
+      var msg = quiz.aciertos >= 9 ? 'Lista para el banco.' : quiz.aciertos >= 6 ? 'Vas bien; repasa las que fallaste.' : 'Date una vuelta por los protocolos y vuelve.';
+      caja.innerHTML = '<div class="salida"><div class="et">Resultado</div><div class="v">' + quiz.aciertos + ' <small>de ' + PREGUNTAS.length + '</small></div>' +
+        '<div class="n2">' + msg + '</div></div>' +
+        '<button class="btn ancho" data-a="quiz-otra">' + ico('reiniciar') + 'Otra vez</button>';
+      return;
+    }
+    var q = PREGUNTAS[quiz.i];
+    caja.innerHTML = '<div class="marcador" style="margin-bottom:10px">' + ico('escudo') +
+      'Pregunta ' + (quiz.i + 1) + ' de ' + PREGUNTAS.length + ' · ' + quiz.aciertos + ' aciertos</div>' +
+      '<div class="card pad" style="margin-bottom:12px"><h3 style="font-size:1.1rem;line-height:1.3">' + esc(q.p) + '</h3></div>' +
+      '<div class="rejilla">' + q.o.map(function (o, i) {
+        var cl = quiz.resp == null ? '' : i === q.r ? ' bien' : (i === quiz.resp ? ' mal' : '');
+        return '<button class="quiz-op' + cl + '" data-a="quiz-op" data-i="' + i + '"' + (quiz.resp != null ? ' disabled' : '') + '>' +
+          '<span class="ficha">' + ico(quiz.resp == null ? 'ch' : i === q.r ? 'check' : (i === quiz.resp ? 'cerrar' : 'ch')) + '</span>' +
+          '<span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>' +
+      (quiz.resp != null ? '<div class="nota" style="margin-top:12px">' + esc(q.e) + '</div>' +
+        '<button class="btn ancho" data-a="quiz-sig" style="margin-top:10px">' +
+        (quiz.i === PREGUNTAS.length - 1 ? 'Ver resultado' : 'Siguiente') + ico('ch') + '</button>' : '');
+  }
+
   /* ── Acerca de ──────────────────────────────────────────────── */
   V.acerca = function () {
     var L = window.LAB;
     var h = window.cabeceraUI('Acerca de', L.nombre, true);
     h += '<section><div class="card pad"><div style="display:flex;gap:13px;align-items:center">' +
-      '<img src="assets/liam-logo.png" alt="" width="64" height="64">' +
-      '<div><div style="font-family:PlexCond;font-weight:700;font-size:1.05rem">' + esc(L.siglas) + '</div>' +
-      '<div style="font-size:.86rem;color:var(--tinta-3)">' + esc(L.centro) + '<br>' + esc(L.institucion) + ' · ' + esc(L.sede) + '</div></div></div></div></section>';
-    h += '<section><div class="rot">Equipo</div><div class="rejilla">' + L.equipo.map(function (p) {
-      return '<div class="card pad"><div style="font-family:PlexCond;font-weight:600">' + esc(p.nombre) + '</div>' +
-        '<div style="font-size:.86rem;color:var(--tinta-3)">' + esc(p.cargo) + '</div>' +
+      '<img src="assets/liam-logo.png" alt="" width="62" height="62">' +
+      '<div><div style="font-weight:700;font-size:1.05rem">' + esc(L.siglas) + '</div>' +
+      '<div style="font-size:.86rem;color:var(--tenue)">' + esc(L.centro) + '<br>' + esc(L.institucion) + ' · ' + esc(L.sede) + '</div></div></div></div></section>';
+    h += '<section><div class="rot">' + ico('microscopio') + 'Equipo</div><div class="rejilla">' + L.equipo.map(function (p) {
+      return '<div class="card pad"><div style="font-weight:700">' + esc(p.nombre) + '</div>' +
+        '<div style="font-size:.86rem;color:var(--tenue)">' + esc(p.cargo) + '</div>' +
         '<div class="mono" style="font-size:.84rem;margin-top:5px"><a href="mailto:' + esc(p.correo) + '">' + esc(p.correo) + '</a> · ext. ' + esc(p.ext) + '</div></div>';
     }).join('') + '</div></section>';
-    h += '<section><div class="rot">Servicios</div><div class="card pad"><ul style="margin:0;padding-left:19px;line-height:1.6">' +
+    h += '<section><div class="rot">' + ico('lista') + 'Servicios</div><div class="card pad"><ul style="margin:0;padding-left:19px;line-height:1.65">' +
       L.servicios.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div></section>';
-    h += '<section><div class="rot">Cursos</div><div class="marcas">' +
+    h += '<section><div class="rot">' + ico('libro') + 'Cursos</div><div class="marcas">' +
       L.cursos.map(function (c) { return '<span class="marca-t guinda">' + esc(c) + '</span>'; }).join('') + '</div></section>';
-    h += '<section><div class="rot">Ajustes</div><div class="rejilla">' +
+    h += '<section><div class="rot">' + ico('ajustes') + 'Ajustes</div><div class="rejilla">' +
       '<button class="fila" data-a="guantes"><span class="ficha ambar">' + ico('guantes') + '</span>' +
       '<span class="txt"><span class="n">Modo guantes</span><span class="d">Texto y botones más grandes</span></span></button>' +
       '<button class="fila" data-a="borrar"><span class="ficha">' + ico('residuos') + '</span>' +
       '<span class="txt"><span class="n">Borrar datos guardados</span><span class="d">Temporizadores, mezclas y preferencias</span></span></button>' +
       '</div></section>';
-    h += '<section><div class="rot">Sobre esta app</div><div class="card pad" style="font-size:.9rem;line-height:1.6">' +
+    h += '<section><div class="rot">' + ico('info') + 'Sobre esta app</div><div class="card pad" style="font-size:.9rem;line-height:1.6">' +
       '<p>Funciona sin conexión y no manda nada a ningún servidor: lo que escribes se queda en tu teléfono.</p>' +
       '<p>Los protocolos son guías de trabajo. Antes de usarlos, compáralos con la ficha técnica vigente del fabricante y con el manual del laboratorio.</p>' +
-      '<p style="margin:0">Versión 1.0 · diciembre de 2026</p></div></section>';
+      '<p style="margin:0">Versión 2.0 · diciembre de 2026</p></div></section>';
     h += '<section>' + window.filaUI(esc(L.url), 'enlace', '', 'Página del laboratorio', 'cbg.ipn.mx') + '</section>';
     return h;
   };
 
-  /* ── Montaje y eventos de estas vistas ──────────────────────── */
+  /* ── Montaje ────────────────────────────────────────────────── */
   V.montar = function () {
     var hash = window.APP.ruta || location.hash;
     if (hash.indexOf('#/calc/mastermix') === 0) {
@@ -500,7 +611,8 @@
     if (hash === '#/ciencia/codigo') {
       traducir();
       ['#seqIn', '#marco', '#desdeAug'].forEach(function (s) {
-        var n = window.$(s); if (n) n.addEventListener('input', traducir), n.addEventListener('change', traducir);
+        var n = window.$(s);
+        if (n) { n.addEventListener('input', traducir); n.addEventListener('change', traducir); }
       });
       var sv = window.$('.rueda');
       if (sv) sv.addEventListener('click', function (ev) {
@@ -519,17 +631,12 @@
       });
     }
     if (hash === '#/ciencia/pcr') pcrCopias(30);
+    if (hash === '#/ciencia/gram') { gramPaso = 0; pintaGram(); }
+    if (hash === '#/ciencia/quiz') { quiz = { i: 0, aciertos: 0, resp: null }; pintaQuiz(); }
   };
 
-  function pcrCopias(n) {
-    var e = window.$('#pcrCopias'), t = window.$('#pcrTxt');
-    if (!e) return;
-    e.textContent = U.cient(Math.pow(2, n));
-    t.textContent = n + ' ciclos · ' + (n < 20 ? 'todavía no se ve en gel' : n < 30 ? 'ya es visible en gel' : 'la reacción empieza a saturarse');
-  }
-
   var animPCR = null;
-  V.click = function (a, b, ev) {
+  V.click = function (a, b) {
     if (a === 'el') { pintaElemento(b.getAttribute('data-z')); return true; }
     if (a === 'f-tesis') { filtroTesis = b.getAttribute('data-f'); window.$('#vista').innerHTML = V.tesis(); return true; }
     if (a === 'flip') { b.classList.toggle('v'); return true; }
@@ -538,23 +645,30 @@
       window.$('#picDet').innerHTML = '<strong>' + esc(p.n) + '</strong> · ' + esc(p.d);
       return true;
     }
-    if (a === 'cod-limpiar') { window.$('#seqIn').value = ''; traducir(); return true; }
-    if (a === 'mm-add') {
-      var e = mmEstado(); e.filas.push({ n: 'Componente', s: 10, f: 1, u: '×' }); window.guardar('mm', e); mmPinta(); return true;
+    if (a === 'gram-paso') { gramPaso = +b.getAttribute('data-i'); pintaGram(); return true; }
+    if (a === 'gram-next') { gramPaso = Math.min(GRAM_PASOS.length - 1, gramPaso + 1); pintaGram(); return true; }
+    if (a === 'gram-prev') { gramPaso = Math.max(0, gramPaso - 1); pintaGram(); return true; }
+    if (a === 'quiz-op') {
+      if (quiz.resp == null) {
+        quiz.resp = +b.getAttribute('data-i');
+        if (quiz.resp === PREGUNTAS[quiz.i].r) { quiz.aciertos++; if (navigator.vibrate) navigator.vibrate(20); }
+        pintaQuiz();
+      }
+      return true;
     }
-    if (a === 'mm-del') {
-      var e2 = mmEstado(); e2.filas.splice(+b.getAttribute('data-i'), 1); window.guardar('mm', e2); mmPinta(); return true;
+    if (a === 'quiz-sig') { quiz.i++; quiz.resp = null; pintaQuiz(); return true; }
+    if (a === 'quiz-otra') { quiz = { i: 0, aciertos: 0, resp: null }; pintaQuiz(); return true; }
+    if (a === 'mm-add') { var e = mmEstado(); e.filas.push({ n: 'Componente', s: 10, f: 1, u: '×' }); window.guardar('mm', e); mmPinta(); return true; }
+    if (a === 'mm-del') { var e2 = mmEstado(); e2.filas.splice(+b.getAttribute('data-i'), 1); window.guardar('mm', e2); mmPinta(); return true; }
+    if (a === 'mm-reset') {
+      window.guardar('mm', null);
+      window.$('#vista').innerHTML = V.mastermix(window.CALCS.filter(function (c) { return c.id === 'mastermix'; })[0]);
+      V.montar(); return true;
     }
-    if (a === 'mm-reset') { window.guardar('mm', null); window.$('#vista').innerHTML = V.mastermix(window.CALCS.filter(function (c) { return c.id === 'mastermix'; })[0]); V.montar(); return true; }
-    if (a === 'ig-add') {
-      var e3 = igEstado(); e3.m.push({ n: 'Muestra ' + (e3.m.length + 1), c: 100 }); window.guardar('ig', e3); igPinta(); return true;
-    }
-    if (a === 'ig-del') {
-      var e4 = igEstado(); e4.m.splice(+b.getAttribute('data-i'), 1); window.guardar('ig', e4); igPinta(); return true;
-    }
+    if (a === 'ig-add') { var e3 = igEstado(); e3.m.push({ n: 'Muestra ' + (e3.m.length + 1), c: 100 }); window.guardar('ig', e3); igPinta(); return true; }
+    if (a === 'ig-del') { var e4 = igEstado(); e4.m.splice(+b.getAttribute('data-i'), 1); window.guardar('ig', e4); igPinta(); return true; }
     if (a === 'ig-min') {
-      var e5 = igEstado();
-      var mn = Math.min.apply(null, e5.m.map(function (m) { return m.c > 0 ? m.c : Infinity; }));
+      var e5 = igEstado(), mn = Math.min.apply(null, e5.m.map(function (m) { return m.c > 0 ? m.c : Infinity; }));
       if (isFinite(mn)) { e5.obj = mn; window.guardar('ig', e5); window.$('#ig_obj').value = mn; igCalcula(); }
       return true;
     }
@@ -578,7 +692,6 @@
     return false;
   };
 
-  /* Entradas dinámicas de las tablas editables */
   document.addEventListener('input', function (ev) {
     var t = ev.target;
     if (t.hasAttribute && t.hasAttribute('data-mm')) {

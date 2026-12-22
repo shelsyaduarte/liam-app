@@ -318,6 +318,8 @@
     desc: 'Gramos de agarosa y porcentaje según el tamaño.',
     campos: [
       { k: 'pct', l: 'Porcentaje de agarosa (%)', def: 1, paso: 0.1 },
+      { k: 'pb', l: 'Tamaño de tu fragmento (pb)', def: 1500 },
+      { k: 'pb2', l: 'Segundo fragmento (pb, opcional)', def: 0 },
       { k: 'v', l: 'Volumen del gel (mL)', def: 50 },
       { k: 'stock', l: 'Amortiguador concentrado (×)', def: 50 },
       { k: 'vb', l: 'Volumen de amortiguador 1× a preparar (mL)', def: 1000 }
@@ -330,7 +332,10 @@
       var r = rangos[0];
       for (var i = 0; i < rangos.length; i++) if (p >= rangos[i][0]) r = rangos[i];
       var conc = st > 0 && vb > 0 ? vb / st : 0;
+      var frags = [g.n('pb'), g.n('pb2')].filter(function (x) { return x > 0; });
       return {
+        visual: window.ILU ? window.ILU.gel(frags, p) : '',
+        visualTema: 'ajustada',
         p: { et: 'Agarosa a pesar', v: sig(gr, 4), u: 'g' },
         extra: [
           { et: 'Separa bien', v: r[1] },
@@ -340,7 +345,7 @@
           columnas: ['% de agarosa', 'Intervalo que resuelve'],
           filas: rangos.map(function (x) { return [sig(x[0], 2) + ' %', x[1]]; })
         },
-        nota: 'Disuelve la agarosa en el mismo amortiguador con el que vas a correr, nunca en agua.'
+        nota: 'El gel de arriba es una simulación: la migración real depende del voltaje, del amortiguador y del tiempo. Disuelve la agarosa en el mismo amortiguador con el que vas a correr, nunca en agua.'
       };
     }
   });
@@ -359,6 +364,8 @@
       var ufc = c / (v * Math.pow(10, -e));
       var fuera = c < 25 || c > 250;
       return {
+        visual: window.ILU ? window.ILU.diluciones(Math.max(1, Math.min(8, Math.round(e))), Math.round(e)) : '',
+        visualTema: 'rosa',
         p: { et: 'Concentración', v: cient(ufc), u: 'UFC/mL' },
         extra: [
           { et: 'Factor de dilución', v: '10^' + e },
