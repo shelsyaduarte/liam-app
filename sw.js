@@ -1,6 +1,6 @@
 /* Service worker: la app completa queda en caché y funciona sin conexión.
    Al publicar una versión nueva, sube el número de CACHE. */
-var CACHE = 'liam-v8';
+var CACHE = 'liam-v9';
 var ARCHIVOS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'js/iconos.js', 'js/ilustra.js', 'js/calc.js', 'js/vistas.js', 'js/app.js',

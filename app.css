@@ -549,3 +549,11 @@ main .rejilla>:nth-child(n+7),main .accesos>:nth-child(n+7),main .pasos>:nth-chi
   text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
 .aparte svg{width:15px;height:15px}
 .lede-s{margin:0 0 13px;font-size:.89rem;line-height:1.5;color:var(--suave)}
+
+/* Un botón apagado debe verse apagado, o parece que la app no responde. */
+/* !important: si no, la animacion de entrada fija la opacidad en 1 */
+.btn[disabled],.pestana[disabled],.iconbtn[disabled]{opacity:.38!important;cursor:default;pointer-events:none}
+.btn[disabled]{box-shadow:none}
+.quiz-op[disabled]{cursor:default}
+.cierre{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--linea);
+  font-size:.9rem;font-weight:600;color:var(--pri)}

@@ -452,10 +452,15 @@
       if (cuerpo) cuerpo.setAttribute('fill', par[0]);
       if (pared) pared.setAttribute('stroke', par[1]);
     });
-    txt.innerHTML = '<h3>' + esc(p.t) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(p.d) + '</p>';
+    txt.innerHTML = '<h3>' + esc(p.t) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(p.d) + '</p>' +
+      (gramPaso === GRAM_PASOS.length - 1
+        ? '<p class="cierre">Hasta aquí llega la tinción: moradas las Gram positivas, rosas las Gram negativas.</p>'
+        : '');
     window.$('#gramBotones').innerHTML =
       '<button class="btn fantasma" data-a="gram-prev"' + (gramPaso === 0 ? ' disabled' : '') + '>' + ico('atras') + 'Atrás</button>' +
-      '<button class="btn" data-a="gram-next"' + (gramPaso === GRAM_PASOS.length - 1 ? ' disabled' : '') + '>Siguiente' + ico('ch') + '</button>';
+      (gramPaso === GRAM_PASOS.length - 1
+        ? '<button class="btn" data-a="gram-reset">' + ico('reiniciar') + 'Empezar de nuevo</button>'
+        : '<button class="btn" data-a="gram-next">Siguiente' + ico('ch') + '</button>');
   }
 
   /* Colores, microbiología mínima, química */
@@ -689,9 +694,11 @@
         return '<button class="pestana" aria-selected="' + (i === cuad) + '" data-a="cuad-sel" data-i="' + i + '">' + i + '</button>';
       }).join('') + '</div>' +
       '<div class="card pad"><h3>' + esc(t[0]) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(t[1]) + '</p></div>' +
-      '<div class="rejilla dos" style="margin-top:10px">' +
-      '<button class="btn fantasma" data-a="cuad-reset">' + ico('reiniciar') + 'Empezar de nuevo</button>' +
-      '<button class="btn" data-a="cuad-mas"' + (cuad === 4 ? ' disabled' : '') + '>' + ico('asa') + 'Estriar</button></div>' +
+      (cuad === 4
+        ? '<button class="btn ancho" style="margin-top:10px" data-a="cuad-reset">' + ico('reiniciar') + 'Empezar de nuevo</button>'
+        : '<div class="rejilla dos" style="margin-top:10px">' +
+          '<button class="btn fantasma" data-a="cuad-reset">' + ico('reiniciar') + 'Empezar de nuevo</button>' +
+          '<button class="btn" data-a="cuad-mas">' + ico('asa') + 'Estriar</button></div>') +
       (cuad === 4 ? '<div class="nota" style="margin-top:11px">Si no te salen colonias separadas en el cuarto cuadrante, el inóculo era muy abundante o el asa no se esterilizó bien entre pasos.</div>' : '');
   }
 
@@ -854,6 +861,7 @@
     }
     if (a === 'ab-sel') { anti.ab = b.getAttribute('data-id'); pintaAnti(); return true; }
     if (a === 'pip-sel') { pip.m = b.getAttribute('data-id'); pintaPip(); return true; }
+    if (a === 'gram-reset') { gramPaso = 0; pintaGram(); return true; }
     if (a === 'cuad-sel') { cuad = +b.getAttribute('data-i'); pintaSiembra(); return true; }
     if (a === 'cuad-mas') { cuad = Math.min(4, cuad + 1); pintaSiembra(); return true; }
     if (a === 'cuad-reset') { cuad = 1; pintaSiembra(); return true; }
