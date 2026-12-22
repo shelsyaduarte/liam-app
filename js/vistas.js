@@ -376,7 +376,9 @@
         return '<div class="color-bt"><span class="color-pt" style="background:' + i.color + '22"><i style="background:' + i.color + '"></i></span>' +
           '<div><div class="n">' + esc(i.n) + '</div><div style="font-size:.9rem;color:var(--suave);line-height:1.45">' + esc(i.d) + '</div></div></div>';
       }).join('') + '</div></section>';
-    h += '<section><div class="rot">' + ico('reiniciar') + 'Qué pasa en cada ciclo</div><div class="rejilla" id="cicloPCR">' +
+    h += '<section><div class="rot">' + ico('reiniciar') + 'Qué pasa en cada ciclo</div>' +
+      lamina(ILU() ? ILU().pcrCiclo() : '', 'crema') +
+      '<div class="rejilla" id="cicloPCR">' +
       P.etapas.map(function (e, i) {
         return '<div class="etapa" data-et="' + i + '"><div class="temp">' + esc(e.t) + '</div>' +
           '<div><div style="font-weight:700;font-size:1.02rem">' + esc(e.n) + '</div>' +
@@ -411,7 +413,16 @@
   var gramPaso = 0;
   function modGram() {
     var h = window.cabeceraUI('Tinción de Gram', 'Mueve el paso y mira qué le pasa a cada célula.', true);
-    h += '<div id="gramSim"></div>';
+    h += '<div class="pestanas igual" id="gramTabs">' + GRAM_PASOS.map(function (_, i) {
+      return '<button class="pestana" aria-selected="' + (i === 0) + '" data-a="gram-paso" data-i="' + i + '">' + (i + 1) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="rejilla dos">' +
+      '<div class="lamina violeta" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGramViva('pos') : '') +
+      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram positiva</div></div>' +
+      '<div class="lamina rosa" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGramViva('neg') : '') +
+      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram negativa</div></div></div>';
+    h += '<div class="card pad" style="margin-top:12px" id="gramTexto"></div>';
+    h += '<div class="rejilla dos" style="margin-top:10px" id="gramBotones"></div>';
     h += '<section style="margin-top:20px"><div class="rot">' + ico('microscopio') + 'Por qué pasa esto</div>' +
       lamina(ILU() ? ILU().paredCelular() : '', 'violeta') +
       '<div class="nota">La diferencia está en el grosor del peptidoglicano. En las Gram positivas es una malla gruesa que atrapa el complejo cristal violeta-yodo; en las Gram negativas es delgada y además hay una membrana externa que el alcohol disuelve.</div></section>';
@@ -419,22 +430,21 @@
     return h;
   }
   function pintaGram() {
-    var cont = window.$('#gramSim');
-    if (!cont) return;
-    var p = GRAM_PASOS[gramPaso];
-    cont.innerHTML =
-      '<div class="pestanas igual" style="margin-bottom:12px">' + GRAM_PASOS.map(function (_, i) {
-        return '<button class="pestana" aria-selected="' + (i === gramPaso) + '" data-a="gram-paso" data-i="' + i + '">' + (i + 1) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="rejilla dos">' +
-      '<div class="lamina violeta" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGram(gramPaso, 'pos') : '') +
-      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram positiva</div></div>' +
-      '<div class="lamina rosa" style="margin:0;text-align:center">' + (ILU() ? ILU().celulaGram(gramPaso, 'neg') : '') +
-      '<div style="font-size:.82rem;font-weight:700;color:#2A3230;padding-bottom:6px">Gram negativa</div></div></div>' +
-      '<div class="card pad" style="margin-top:12px"><h3>' + esc(p.t) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(p.d) + '</p></div>' +
-      '<div class="rejilla dos" style="margin-top:10px">' +
+    var txt = window.$('#gramTexto');
+    if (!txt) return;
+    var p = GRAM_PASOS[gramPaso], col = ILU() ? ILU().gramColores : null;
+    window.$$('#gramTabs .pestana').forEach(function (b, i) { b.setAttribute('aria-selected', i === gramPaso); });
+    window.$$('.celula-gram').forEach(function (sv) {
+      if (!col) return;
+      var par = col[sv.getAttribute('data-tipo')][gramPaso];
+      var cuerpo = sv.querySelector('.g-cuerpo'), pared = sv.querySelector('.g-pared');
+      if (cuerpo) cuerpo.setAttribute('fill', par[0]);
+      if (pared) pared.setAttribute('stroke', par[1]);
+    });
+    txt.innerHTML = '<h3>' + esc(p.t) + '</h3><p style="margin:4px 0 0;color:var(--suave);font-size:.94rem">' + esc(p.d) + '</p>';
+    window.$('#gramBotones').innerHTML =
       '<button class="btn fantasma" data-a="gram-prev"' + (gramPaso === 0 ? ' disabled' : '') + '>' + ico('atras') + 'Atrás</button>' +
-      '<button class="btn" data-a="gram-next"' + (gramPaso === GRAM_PASOS.length - 1 ? ' disabled' : '') + '>Siguiente' + ico('ch') + '</button></div>';
+      '<button class="btn" data-a="gram-next"' + (gramPaso === GRAM_PASOS.length - 1 ? ' disabled' : '') + '>Siguiente' + ico('ch') + '</button>';
   }
 
   /* Colores, microbiología mínima, química */
@@ -636,6 +646,22 @@
   };
 
   var animPCR = null;
+  function sinMovimiento() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  /* Un ciclo completo: separar, alinear, extender y volver a empezar. */
+  function correrCiclo() {
+    var sv = window.$('.pcr-anim');
+    if (!sv) return;
+    animPCR && animPCR.forEach(clearTimeout);
+    animPCR = [];
+    function marca(k) { window.$$('.etapa').forEach(function (n, j) { n.classList.toggle('on', j === k); }); }
+    if (sinMovimiento()) { sv.setAttribute('data-fase', '3'); marca(2); return; }
+    var guion = [[1, 0, 0], [2, 1, 1500], [3, 2, 3000], [1, 0, 5600], [2, 1, 7100], [3, 2, 8600], [0, -1, 11400]];
+    guion.forEach(function (g) {
+      animPCR.push(setTimeout(function () { sv.setAttribute('data-fase', g[0]); marca(g[1]); }, g[2]));
+    });
+  }
   V.click = function (a, b) {
     if (a === 'el') { pintaElemento(b.getAttribute('data-z')); return true; }
     if (a === 'f-tesis') { filtroTesis = b.getAttribute('data-f'); window.$('#vista').innerHTML = V.tesis(); return true; }
@@ -672,16 +698,7 @@
       if (isFinite(mn)) { e5.obj = mn; window.guardar('ig', e5); window.$('#ig_obj').value = mn; igCalcula(); }
       return true;
     }
-    if (a === 'pcr-anim') {
-      if (animPCR) { clearInterval(animPCR); animPCR = null; }
-      var i = 0;
-      animPCR = setInterval(function () {
-        window.$$('.etapa').forEach(function (n, k) { n.classList.toggle('on', k === i % 3); });
-        i++;
-        if (i > 8) { clearInterval(animPCR); animPCR = null; window.$$('.etapa').forEach(function (n) { n.classList.remove('on'); }); }
-      }, 950);
-      return true;
-    }
+    if (a === 'pcr-anim') { correrCiclo(); return true; }
     if (a === 'borrar') {
       if (confirm('¿Borrar los datos guardados en este dispositivo?')) {
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('liam.') === 0) localStorage.removeItem(k); });

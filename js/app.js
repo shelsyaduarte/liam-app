@@ -105,11 +105,16 @@
       var t = app.temporizadores.filter(function (x) { return x.id === n.getAttribute('data-reloj'); })[0];
       if (!t) return;
       n.textContent = hhmmss(t.resto);
-      var cont = n.closest('.tmr, .reloj-grande');
+      var cont = n.closest('.tmr, .reloj-env');
       if (cont) {
         cont.classList.toggle('sono', t.sono && t.resto <= 0);
         cont.classList.toggle('corriendo', t.corriendo);
         cont.classList.toggle('fin', t.sono && t.resto <= 0);
+        var aro = cont.querySelector('.anillo circle + circle');
+        if (aro && t.total) {
+          var largo = 2 * Math.PI * 46;
+          aro.setAttribute('stroke-dashoffset', (largo * (1 - Math.max(0, Math.min(1, t.resto / t.total)))).toFixed(1));
+        }
       }
       var b = n.closest('.tmr, .runner, main');
       if (b) {
@@ -309,6 +314,8 @@
       if (r.nota) h += '<div class="nota" style="margin-top:13px">' + esc(r.nota) + '</div>';
     }
     out.innerHTML = h;
+    var gel = out.querySelector('.gel');
+    if (gel) requestAnimationFrame(function () { gel.classList.add('corriendo'); });
   }
   window.recalcular = recalcular;
 
@@ -455,8 +462,9 @@
         '<div class="runner-t">' + esc(s.t) + '</div><div class="runner-d">' + esc(s.d) + '</div>';
       if (s.aviso) h += '<div class="aviso" style="margin-top:15px">' + ico('alerta') + '<span>' + esc(s.aviso) + '</span></div>';
       if (s.seg) {
-        if (tmr) h += '<div class="reloj-grande ' + (tmr.corriendo ? 'corriendo' : '') + (tmr.sono && tmr.resto <= 0 ? ' fin' : '') + '">' +
-          '<span data-reloj="' + tmr.id + '">' + hhmmss(tmr.resto) + '</span></div>' +
+        if (tmr) h += '<div class="reloj-env' + (tmr.sono && tmr.resto <= 0 ? ' fin' : '') + '">' +
+          (window.ILU ? window.ILU.anillo(tmr.total ? tmr.resto / tmr.total : 0) : '') +
+          '<div class="reloj-grande"><span data-reloj="' + tmr.id + '">' + hhmmss(tmr.resto) + '</span></div></div>' +
           '<button class="btn fantasma ancho" data-a="tmr-play" data-id="' + tmr.id + '">' + ico(tmr.corriendo ? 'pausa' : 'play') + (tmr.corriendo ? 'Pausar' : 'Continuar') + '</button>';
         else h += '<button class="btn ancho" data-a="runner-tmr" data-seg="' + s.seg + '" style="margin-top:17px">' + ico('cronometro') + 'Iniciar ' + durTxt(s.seg) + '</button>';
       }

@@ -174,7 +174,7 @@
   E.estria = function () {
     var col = [[-12, -12], [-15, -5], [-7, -14], [4, -13], [10, -4], [13, 7], [2, 13], [-8, 10], [-3, 2], [7, 2]];
     var s = g(P.placa(V.ambar, col.map(function (p) { return [p[0], p[1], 2.4, V.crema]; })), 'translate(104 76)');
-    s += fino('<path d="M84 60c14-8 26-6 34 2M88 72c12-6 22-4 28 4M94 86c10-4 18-2 22 6" stroke="' + V.ambarO + '"/>', 2);
+    s += '<g class="estria-traza">' + fino('<path d="M84 60c14-8 26-6 34 2"/><path d="M88 72c12-6 22-4 28 4"/><path d="M94 86c10-4 18-2 22 6"/>', 2).replace(/<g /, '<g stroke="' + V.ambarO + '" ') + '</g>';
     s += g(P.asa(), 'translate(196 44)');
     s += g(P.llama(), 'translate(272 74)') + l('M262 118h20M272 118V92');
     s += P.mesa(126);
@@ -467,8 +467,9 @@
   /* Placa para el contador: cada toque deja una colonia */
   function placaContador(puntos) {
     var s = c(110, 110, 100, V.crema) + c(110, 110, 88, 'none');
-    (puntos || []).forEach(function (p) {
-      s += fino(c(p[0], p[1], 4.4, V.rosa), 1.4);
+    (puntos || []).forEach(function (p, i) {
+      var nueva = i === puntos.length - 1 ? ' class="colonia-nueva"' : '';
+      s += '<g' + nueva + ' style="transform-origin:' + p[0] + 'px ' + p[1] + 'px">' + fino(c(p[0], p[1], 4.4, V.rosa), 1.4) + '</g>';
     });
     return '<svg viewBox="0 0 220 220" fill="none" stroke="' + T + '" stroke-width="2.2" class="ilu placa-t" aria-hidden="true">' + s + '</svg>';
   }
@@ -486,6 +487,85 @@
     return svg('0 0 120 120', s);
   }
 
+
+  /* ── Animaciones que explican ─────────────────────────────────── */
+
+  /* Un ciclo de PCR: las hebras se separan, los cebadores se pegan y la Taq copia.
+     El estado lo lleva el atributo data-fase del contenedor; el movimiento lo hace el CSS. */
+  function pcrCiclo() {
+    function hebra(y, abajo, clase) {
+      var s = '<g class="' + clase + '"><path d="M40 ' + y + 'h240" stroke="' + V.azulO + '" stroke-width="7" stroke-linecap="round"/>';
+      for (var i = 0; i < 12; i++) s += '<path d="M' + (52 + i * 20) + ' ' + y + 'v' + (abajo ? 9 : -9) + '" stroke="' + V.azulO + '" stroke-width="3.4"/>';
+      return s + '</g>';
+    }
+    var s = hebra(50, true, 'pcr-sup') + hebra(114, false, 'pcr-inf');
+    s += '<g class="pcr-ceb pcr-ceb-a"><rect x="44" y="96" width="48" height="12" rx="6" fill="' + V.violeta + '" stroke="' + T + '" stroke-width="2"/></g>';
+    s += '<g class="pcr-ceb pcr-ceb-b"><rect x="228" y="56" width="48" height="12" rx="6" fill="' + V.violeta + '" stroke="' + T + '" stroke-width="2"/></g>';
+    s += '<path class="pcr-nueva pcr-nueva-a" d="M92 102h186" stroke="' + V.verdeO + '" stroke-width="7" stroke-linecap="round"/>';
+    s += '<path class="pcr-nueva pcr-nueva-b" d="M228 62H42" stroke="' + V.verdeO + '" stroke-width="7" stroke-linecap="round"/>';
+    s += '<g class="pcr-taq pcr-taq-a">' + fino(c(0, 0, 13, V.ambar), 2) + '</g>';
+    s += '<g class="pcr-taq pcr-taq-b">' + fino(c(0, 0, 13, V.ambar), 2) + '</g>';
+    return '<svg class="ilu pcr-anim" data-fase="0" viewBox="0 0 320 164" fill="none" stroke="' + T +
+      '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + s + '</svg>';
+  }
+
+  /* Gel que corre: cada banda viaja desde el pozo hasta su posición. */
+  function gelCorrible(pbs, pct) {
+    var alto = 190, top = 26, max = 10000, min = 50;
+    function y(pb) {
+      pb = Math.max(min, Math.min(max, pb));
+      var t = (Math.log10(max) - Math.log10(pb)) / (Math.log10(max) - Math.log10(min));
+      return top + 8 + t * (alto - top - 26) * Math.min(1.25, 1 + (pct - 1) * 0.08);
+    }
+    var ladder = [10000, 3000, 1500, 750, 400, 200, 100];
+    var s = r(6, 6, 308, alto + 14, 10, '#3C3550');
+    s += r(16, top - 12, 288, 10, 3, '#241F33');
+    ladder.forEach(function (pb, i) {
+      s += '<g class="banda" style="--y:' + (y(pb) - top + 12).toFixed(1) + 'px;--d:' + (0.25 + i * 0.05) + 's">' +
+        fino(r(22, top - 12, 48, 5, 2, '#D9E7C9'), 0) +
+        '<text x="76" y="' + (top - 7.5) + '" font-size="11" font-family="Jakarta,sans-serif" fill="#AFBFA6" stroke="none">' + pb + '</text></g>';
+    });
+    (pbs || []).slice(0, 4).forEach(function (pb, i) {
+      var x = 126 + i * 48;
+      s += fino(r(x, top - 12, 42, 10, 3, '#241F33'), 0);
+      if (pb > 0) {
+        s += '<g class="banda" style="--y:' + (y(pb) - top + 12).toFixed(1) + 'px;--d:0.15s">' +
+          fino(r(x, top - 12, 42, 6, 2, '#F4E7A4'), 0) +
+          '<text x="' + (x + 21) + '" y="' + (top - 18) + '" text-anchor="middle" font-size="10.5" font-family="Jakarta,sans-serif" fill="#E8DFA0" stroke="none">' + pb + '</text></g>';
+      }
+    });
+    s += '<text x="26" y="' + (alto + 12) + '" font-size="10.5" font-family="Jakarta,sans-serif" fill="#8E9C92" stroke="none">marcador (pb)</text>';
+    return '<svg viewBox="0 0 320 ' + (alto + 26) + '" fill="none" stroke="none" class="ilu gel" aria-hidden="true">' + s + '</svg>';
+  }
+
+  /* Célula de Gram con partes identificadas: el color se cambia por JS y el CSS lo transiciona. */
+  function celulaGramViva(tipo) {
+    var s;
+    if (tipo === 'pos') {
+      s = '<circle class="g-cuerpo" cx="60" cy="60" r="30" fill="' + V.vidrio2 + '"/>' +
+        '<circle class="g-pared" cx="60" cy="60" r="27" fill="none" stroke="' + V.gris + '" stroke-width="7"/>';
+    } else {
+      s = '<rect class="g-cuerpo" x="22" y="44" width="76" height="32" rx="16" fill="' + V.vidrio2 + '"/>' +
+        '<rect class="g-pared" x="26" y="48" width="68" height="24" rx="12" fill="none" stroke="' + V.gris + '" stroke-width="3.5"/>';
+    }
+    return '<svg class="ilu celula-gram" data-tipo="' + tipo + '" viewBox="0 0 120 120" fill="none" stroke="' + T +
+      '" stroke-width="2.2" aria-hidden="true">' + s + '</svg>';
+  }
+  var GRAM_COL = {
+    pos: [[V.vidrio2, V.gris], [V.violeta, V.violetaO], [V.violeta, V.violetaO], [V.violeta, V.violetaO], [V.violeta, V.violetaO]],
+    neg: [[V.vidrio2, V.gris], [V.violeta, V.violetaO], [V.violeta, V.violetaO], [V.vidrio2, V.gris], [V.rosa, V.rosaO]]
+  };
+
+  /* Anillo de avance para el temporizador. */
+  function anillo(frac) {
+    var r2 = 46, c2 = 2 * Math.PI * r2;
+    return '<svg class="anillo" viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+      '<circle cx="55" cy="55" r="' + r2 + '" stroke="currentColor" stroke-opacity=".18" stroke-width="7"/>' +
+      '<circle cx="55" cy="55" r="' + r2 + '" stroke="currentColor" stroke-width="7" stroke-linecap="round" ' +
+      'stroke-dasharray="' + c2.toFixed(1) + '" stroke-dashoffset="' + (c2 * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1) +
+      '" transform="rotate(-90 55 55)"/></svg>';
+  }
+
   window.ILU = {
     escena: function (id) { return E[id] ? E[id]() : ''; },
     tiene: function (id) { return !!E[id]; },
@@ -493,7 +573,12 @@
     bicho: function (b) { return BICHOS[b] ? BICHOS[b]() : ''; },
     pcrEtiquetado: pcrEtiquetado,
     paredCelular: paredCelular,
-    gel: gelSimulado,
+    gel: gelCorrible,
+    gelQuieto: gelSimulado,
+    pcrCiclo: pcrCiclo,
+    celulaGramViva: celulaGramViva,
+    gramColores: GRAM_COL,
+    anillo: anillo,
     diluciones: serieDiluciones,
     placaContador: placaContador,
     celulaGram: celulaGram,

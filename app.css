@@ -389,3 +389,56 @@ tr:last-child td{border-bottom:0}
 }
 @media (max-width:360px){.accesos{grid-template-columns:1fr}}
 @media print{.nav,.barra-acc,.chip,.volver{display:none}body{padding:0;background:#fff}}
+
+/* ── Movimiento que explica ───────────────────────────────────── */
+/* Ciclo de PCR: las hebras se separan, llegan los cebadores y la Taq copia. */
+.pcr-anim .pcr-sup,.pcr-anim .pcr-inf{transition:transform .85s cubic-bezier(.4,.1,.3,1)}
+.pcr-anim .pcr-sup{transform:translateY(20px)}
+.pcr-anim .pcr-inf{transform:translateY(-20px)}
+.pcr-anim:not([data-fase="0"]) .pcr-sup,.pcr-anim:not([data-fase="0"]) .pcr-inf{transform:none}
+.pcr-anim .pcr-ceb{opacity:0;transition:opacity .45s ease,transform .45s ease;transform:translateX(-10px)}
+.pcr-anim[data-fase="2"] .pcr-ceb,.pcr-anim[data-fase="3"] .pcr-ceb{opacity:1;transform:none}
+.pcr-anim .pcr-nueva{opacity:0;stroke-dasharray:200;stroke-dashoffset:200;transition:stroke-dashoffset 1.5s linear,opacity .25s ease}
+.pcr-anim[data-fase="3"] .pcr-nueva{opacity:1;stroke-dashoffset:0}
+.pcr-anim .pcr-taq{opacity:0;transition:transform 1.5s linear,opacity .25s ease}
+.pcr-anim .pcr-taq-a{transform:translate(95px,102px)}
+.pcr-anim .pcr-taq-b{transform:translate(225px,62px)}
+.pcr-anim[data-fase="3"] .pcr-taq{opacity:1}
+.pcr-anim[data-fase="3"] .pcr-taq-a{transform:translate(272px,102px)}
+.pcr-anim[data-fase="3"] .pcr-taq-b{transform:translate(48px,62px)}
+
+/* Gel: las bandas salen del pozo y migran hasta su tamaño. */
+.gel .banda{transform:translateY(0);transition:transform 1.7s cubic-bezier(.25,.6,.3,1) var(--d,0s)}
+.gel.corriendo .banda{transform:translateY(var(--y))}
+
+/* Tinción de Gram: el color se transiciona en vez de saltar. */
+.celula-gram .g-cuerpo,.celula-gram .g-pared{transition:fill .5s ease,stroke .5s ease}
+
+/* Colonia recién contada. */
+@keyframes pop{0%{transform:scale(0);opacity:0}62%{transform:scale(1.4)}100%{transform:scale(1);opacity:1}}
+.colonia-nueva{animation:pop .3s ease-out}
+
+/* Estrías que se trazan al abrir el protocolo. */
+.estria-traza path{stroke-dasharray:70;stroke-dashoffset:70;animation:trazar 1.2s .25s ease forwards}
+.estria-traza path:nth-child(2){animation-delay:.6s}
+.estria-traza path:nth-child(3){animation-delay:.95s}
+@keyframes trazar{to{stroke-dashoffset:0}}
+
+/* Anillo del temporizador. */
+.reloj-env{position:relative;display:grid;place-items:center;margin:16px auto 10px;width:212px;height:212px}
+.reloj-env .anillo{position:absolute;inset:0;width:100%;height:100%;color:var(--pri)}
+.reloj-env .anillo circle{transition:stroke-dashoffset .32s linear}
+.reloj-env .reloj-grande{margin:0;border:0;background:none;font-size:2.9rem;padding:0}
+.reloj-env.fin .reloj-grande{color:var(--pri);animation:late 1s ease-in-out infinite}
+
+/* Entrada del paso en el modo paso a paso. */
+.runner-cuerpo{animation:pasoEntra .24s ease}
+@keyframes pasoEntra{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+
+/* Respuesta al toque. */
+.fila:active .ficha,.acceso:active .ficha{transform:scale(.9)}
+.ficha{transition:transform .18s ease}
+.nav a[aria-current="page"] svg{animation:asoma .3s ease}
+@keyframes asoma{from{transform:translateY(3px) scale(.86)}to{transform:none}}
+.quiz-op.bien .ficha{animation:pop .34s ease-out}
+.pestana{transition:background .2s ease,color .2s ease}
