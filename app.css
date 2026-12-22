@@ -482,7 +482,7 @@ main .rejilla>:nth-child(n+7),main .accesos>:nth-child(n+7),main .pasos>:nth-chi
 /* La mesa de trabajo se dibuja sola al abrir. */
 .ent-obj{transform-box:fill-box;transform-origin:center;animation:objEntra .52s both cubic-bezier(.2,.8,.3,1);
   animation-delay:calc(var(--i)*.085s + .18s)}
-@keyframes objEntra{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes objEntra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .ent-mesa path{stroke-dasharray:320;stroke-dashoffset:320;animation:trazar .75s .06s ease forwards}
 
 /* Simuladores */
@@ -536,3 +536,16 @@ main .rejilla>:nth-child(n+7),main .accesos>:nth-child(n+7),main .pasos>:nth-chi
 }
 .perfil-punto{opacity:0;transition:opacity .25s ease}
 .perfil-pcr.corriendo .perfil-punto{opacity:1}
+
+/* ── Rueda del código y su panel ──────────────────────────────── */
+.panel-aa{background:var(--tarjeta);border:1px solid var(--linea);border-left:5px solid var(--pri-3);
+  border-radius:var(--r-s);padding:13px 15px;font-size:.94rem;line-height:1.5;color:var(--texto);margin-top:11px}
+.panel-aa.late{animation:late .45s ease}
+@keyframes late{0%{transform:scale(1)}35%{transform:scale(1.022);background:var(--pri-claro)}100%{transform:scale(1)}}
+.rueda .sel{stroke:var(--texto);stroke-width:2.8}
+.aparte{display:flex;align-items:center;gap:12px;margin:26px 0 4px;color:var(--tenue)}
+.aparte::before,.aparte::after{content:"";flex:1;height:1px;background:var(--linea)}
+.aparte span{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.aparte svg{width:15px;height:15px}
+.lede-s{margin:0 0 13px;font-size:.89rem;line-height:1.5;color:var(--suave)}

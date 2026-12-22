@@ -583,6 +583,15 @@
     [/^#\/acerca$/, function () { return { t: 'Acerca de', h: window.VISTAS.acerca() }; }]
   ];
 
+  /* al terminar la entrada se quitan las clases animadas: en iOS una capa
+     transformada puede quedarse borrosa */
+  function limpiarEntrada() {
+    setTimeout(function () {
+      var n = document.querySelectorAll('#vista .ent-obj, #vista .ent-mesa');
+      for (var i = 0; i < n.length; i++) n[i].removeAttribute('class');
+    }, 1500);
+  }
+
   function navegar(rutaPedida) {
     var hash = rutaPedida || location.hash || app.ruta || '#/';
     if (hash.indexOf('#') !== 0) hash = '#' + hash;
@@ -620,6 +629,7 @@
       });
     }
     if (window.VISTAS.montarVista) window.VISTAS.montarVista(hash);
+    limpiarEntrada();
     pintarTemporizadores();
   }
 

@@ -278,9 +278,12 @@
   }
   function modCodigo() {
     var h = window.cabeceraUI('Código genético', 'Se lee del centro hacia afuera: primera, segunda y tercera base.', true);
-    h += '<div class="lamina crema"><div class="rueda-env">' + ruedaSVG() + '</div></div>';
-    h += '<div id="codDetalle" class="nota">Toca cualquier anillo para ver el codón y su aminoácido.</div>';
-    h += '<section style="margin-top:20px"><div class="rot">' + ico('adn') + 'Traductor</div>' +
+    h += '<section><div class="rot">' + ico('rueda') + 'La rueda</div>' +
+      '<div class="lamina crema"><div class="rueda-env">' + ruedaSVG() + '</div></div>' +
+      '<div id="codDetalle" class="panel-aa">Toca cualquier anillo de la rueda para ver el codón y su aminoácido.</div></section>';
+    h += '<div class="aparte"><span>' + ico('adn') + 'Otra herramienta</span></div>';
+    h += '<section><div class="rot">' + ico('adn') + 'Traductor de secuencias</div>' +
+      '<p class="lede-s">Aquí pegas tu propia secuencia y te la traduce a proteína. Va por separado de la rueda: lo que toques arriba no cambia esto.</p>' +
       '<div class="campo"><label for="seqIn">Secuencia de ADN o ARN</label>' +
       '<textarea id="seqIn" class="txtin" rows="3" spellcheck="false">ATGGTTAGCAAAGGCGAAGAACTGTTTACCGGCTAA</textarea></div>' +
       '<div class="rejilla dos"><div class="campo"><label for="marco">Marco de lectura</label>' +
@@ -758,14 +761,22 @@
         var t = ev.target.closest('[data-cod],[data-aa]');
         if (!t) return;
         var d = window.$('#codDetalle');
+        var ant = sv.querySelector('.sel');
+        if (ant) ant.classList.remove('sel');
+        t.classList.add('sel');
+        d.classList.remove('late');
+        void d.offsetWidth;
+        d.classList.add('late');
         if (t.hasAttribute('data-cod')) {
           var cod = t.getAttribute('data-cod'), aa = window.CODONES[cod], inf = window.AMINOACIDOS[aa];
+          d.style.borderLeftColor = COLAA[inf.clase] || 'var(--pri-3)';
           d.innerHTML = '<strong class="mono">' + cod + '</strong> → ' + esc(inf.nombre) + ' (' + esc(inf.abr) + ', ' + aa + ') · ' + esc(inf.clase) +
             (window.CODONES_INICIO.indexOf(cod) >= 0 ? ' · codón de inicio' : '');
         } else {
           var a = t.getAttribute('data-aa'), i2 = window.AMINOACIDOS[a];
           var cods = Object.keys(window.CODONES).filter(function (c) { return window.CODONES[c] === a; });
-          d.innerHTML = '<strong>' + esc(i2.nombre) + '</strong> (' + esc(i2.abr) + ') · ' + cods.length + ' codones: <span class="mono">' + cods.join(' ') + '</span>';
+          d.style.borderLeftColor = COLAA[i2.clase] || 'var(--pri-3)';
+          d.innerHTML = '<strong>' + esc(i2.nombre) + '</strong> (' + esc(i2.abr) + ') · ' + cods.length + (cods.length === 1 ? ' codón: ' : ' codones: ') + '<span class="mono">' + cods.join(' ') + '</span>';
         }
       });
     }

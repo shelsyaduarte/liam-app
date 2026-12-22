@@ -67,12 +67,25 @@
   };
 
   P.helice = function (w, h, col) {
-    var s = '';
-    s += l('M0 0c0 ' + h / 4 + ' ' + w + ' ' + h / 4 + ' ' + w + ' ' + h / 2 + 's-' + w + ' ' + h / 4 + ' -' + w + ' ' + h / 2);
-    s += l('M' + w + ' 0c0 ' + h / 4 + ' -' + w + ' ' + h / 4 + ' -' + w + ' ' + h / 2 + 's' + w + ' ' + h / 4 + ' ' + w + ' ' + h / 2);
-    for (var i = 1; i <= 5; i++) {
-      var y = h * i / 6, k = Math.abs(Math.sin(Math.PI * i / 6)) * 0.42;
-      s += fino('<path d="M' + (w * k) + ' ' + y + 'H' + (w - w * k) + '" stroke="' + (col || V.verdeO) + '"/>', 2.4);
+    var A = w / 2, cx = w / 2, vueltas = 1.5, n = 54, fase = Math.PI * 2 * vueltas;
+    function x(t, signo) { return cx + signo * A * Math.sin(t * fase); }
+    function hebra(signo) {
+      var d = '';
+      for (var i = 0; i <= n; i++) {
+        var t = i / n;
+        d += (i ? 'L' : 'M') + x(t, signo).toFixed(1) + ' ' + (h * t).toFixed(1);
+      }
+      return d;
+    }
+    var s = fino('<path d="' + hebra(1) + '" fill="none" stroke="' + T + '" stroke-linecap="round"/>', 2.6) +
+      fino('<path d="' + hebra(-1) + '" fill="none" stroke="' + T + '" stroke-linecap="round"/>', 2.6);
+    /* dos peldaños por media vuelta, en la parte ancha */
+    for (var m = 0; m < vueltas * 2; m++) {
+      [0.32, 0.68].forEach(function (d) {
+        var t = (m + d) / (vueltas * 2), y = (h * t).toFixed(1);
+        s += fino('<path d="M' + x(t, 1).toFixed(1) + ' ' + y + 'H' + x(t, -1).toFixed(1) + '" stroke="' +
+          (col || V.violetaO) + '" stroke-linecap="round"/>', 2.6);
+      });
     }
     return s;
   };
@@ -277,16 +290,20 @@
 
   /* ── Escena principal y de áreas ──────────────────────────────── */
   E.inicio = function () {
+    var MESA = 126;
     function obj(inner, i) { return '<g class="ent-obj" style="--i:' + i + '">' + inner + '</g>'; }
-    var s = obj(g(P.matraz(V.verde), 'translate(26 52)'), 0);
-    s += obj(g(P.tuboSimple(V.rosa), 'translate(96 50)'), 1) + obj(g(P.tuboSimple(V.azul), 'translate(126 50)'), 2);
-    s += obj(g(P.pipeta(V.verde), 'translate(166 44)'), 3);
-    s += obj(g(P.placa(V.ambar, [[-10, -6, 2.6, V.crema], [6, -10, 2.6, V.crema], [10, 6, 2.6, V.crema], [-6, 8, 2.6, V.crema]]),
-      'translate(196 84)'), 4);
-    s += obj(g(P.helice(26, 64, V.violetaO), 'translate(250 34)'), 5);
-    s += '<g class="ent-mesa">' + P.mesa(126) + '</g>';
+    /* cada pieza apoyada en la línea de la mesa, sin encimarse */
+    var s = obj(g(P.matraz(V.verde), 'translate(20 ' + (MESA - 56) + ')'), 0);
+    s += obj(g(P.tuboSimple(V.rosa), 'translate(90 ' + (MESA - 63) + ')'), 1);
+    s += obj(g(P.tuboSimple(V.azul), 'translate(120 ' + (MESA - 63) + ')'), 2);
+    s += obj(g(P.placa(V.ambar, [[-11, -7, 3, V.crema], [6, -11, 3, V.crema], [11, 5, 3, V.crema], [-6, 9, 3, V.crema], [1, -1, 3, V.crema]]),
+      'translate(186 ' + (MESA - 26) + ')'), 3);
+    s += obj(g(P.helice(26, 60, V.violetaO), 'translate(234 ' + (MESA - 60) + ')'), 4);
+    s += obj(g(P.pipeta(V.verde), 'translate(286 ' + (MESA - 57) + ')'), 5);
+    s += '<g class="ent-mesa">' + P.mesa(MESA) + '</g>';
     return svg('0 0 320 150', s);
   };
+
 
   var AREA = {
     micro: function () {
