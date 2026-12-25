@@ -1,9 +1,12 @@
 /* Service worker: la app completa queda en caché y funciona sin conexión.
    Al publicar una versión nueva, sube el número de CACHE. */
-var CACHE = 'liam-v9';
+var CACHE = 'liam-v10';
 var ARCHIVOS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
-  'js/iconos.js', 'js/ilustra.js', 'js/calc.js', 'js/vistas.js', 'js/app.js',
+  'js/iconos.js', 'js/ilustra.js', 'js/herramientas.js',
+  'js/camara.js',
+  'js/labtools.js',
+  'js/calc.js', 'js/vistas.js', 'js/app.js',
   'data/elementos.js', 'data/codigo.js', 'data/medios.js',
   'data/protocolos.js', 'data/tesis.js', 'data/divulgacion.js',
   'assets/liam-logo.png', 'assets/icono-192.png', 'assets/icono-512.png',

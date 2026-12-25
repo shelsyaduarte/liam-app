@@ -111,3 +111,33 @@ corte de susceptibilidad antimicrobiana cambian cada año: usar siempre la edici
 del CLSI M100.
 
 Versión 1.0 · diciembre de 2026
+
+## Herramientas con cámara y análisis
+
+Estas corren enteras en el teléfono. La foto nunca sale del aparato: no hay servidor
+detrás, no se sube nada, y funcionan sin internet igual que el resto de la app.
+
+- **Medir halos de inhibición.** Se fotografía la placa de frente, se marca la caja de
+  Petri para darle escala a la imagen y luego los bordes de cada halo. Hay una lupa al
+  mantener el dedo apretado, porque sin ella es imposible colocar el punto donde va. La
+  app devuelve el diámetro en milímetros y lo interpreta como S, I o R contra los puntos
+  de corte del CLSI M100. Avisa cuánto vale un pixel en milímetros, que es la
+  incertidumbre de base de esa foto. No sustituye al calibrador para informar resultados.
+- **Leer el gel.** Se marcan las bandas de la escalera y la app ajusta una recta de
+  log10(pb) contra la distancia recorrida; con esa recta interpola el tamaño de las
+  bandas problema. Muestra la R² del ajuste y avisa cuando una banda queda fuera del
+  rango de la escalera, porque ahí el dato es extrapolación.
+- **Revisar primers.** Tm por vecino más cercano con los parámetros de SantaLucia (1998)
+  y corrección por sal, %GC, ancla del extremo 3', corridas de una misma base, horquillas
+  y dímeros con su ΔG a 37 °C y el apareamiento dibujado. También compara la Tm del par.
+- **Digestión in silico.** Se pega la secuencia, se eligen las enzimas y la app muestra
+  los sitios, los fragmentos y el gel que esperarías. Admite plásmidos circulares y
+  códigos IUPAC en el sitio de reconocimiento (HinfI G^ANTC, por ejemplo).
+- **Bitácora.** Lo que se mide se guarda en el teléfono y se exporta como CSV para
+  abrirlo en Excel. Vive en el almacenamiento del navegador: si se borran los datos del
+  sitio, se pierde.
+
+Las enzimas están en `js/herramientas.js`, en el arreglo `ENZIMAS`, con su sitio y el
+punto de corte marcado con `^`. Los puntos de corte del antibiograma están en el mismo
+archivo, en `CORTES`, y hay que revisarlos cada año contra la edición vigente del M100.
+

@@ -232,9 +232,18 @@
     h += '<div class="rejilla">' + grupos[sel].map(function (c) {
       return fila('#/calc/' + c.id, c.icono, 'azul', c.nombre, c.desc);
     }).join('') + '</div>';
+    h += '<section style="margin-top:22px"><div class="rot">' + ico('camara') + 'Medir con la cámara</div><div class="rejilla">' +
+      fila('#/medir/halos', 'regla', 'violeta', 'Medir halos de inhibición', 'Fotografía la placa y mide cada halo en mm') +
+      fila('#/medir/gel', 'gel', 'violeta', 'Leer el gel', 'Marca la escalera y saca el tamaño de tu banda') +
+      '</div></section>';
+    h += '<section style="margin-top:22px"><div class="rot">' + ico('adn') + 'Antes de ir al laboratorio</div><div class="rejilla">' +
+      fila('#/molecular/primers', 'adn', 'verde', 'Revisar primers', 'Tm, horquillas y dímeros del par') +
+      fila('#/molecular/digestion', 'gel', 'verde', 'Digestión in silico', 'Mira el gel antes de correrlo') +
+      '</div></section>';
     h += '<section style="margin-top:22px"><div class="rot">' + ico('cronometro') + 'Utilidades</div><div class="rejilla">' +
       fila('#/temporizadores', 'cronometro', 'ambar', 'Temporizadores', 'Varios en paralelo, con alarma') +
       fila('#/contador', 'placa', 'ambar', 'Contador de colonias', 'Toca la placa para sumar') +
+      fila('#/bitacora', 'bitacora', 'ambar', 'Bitácora', 'Lo que mides se guarda y se exporta') +
       '</div></section>';
     return h;
   }
@@ -580,7 +589,12 @@
     [/^#\/ciencia\/(.+)$/, function (m) { return { t: 'Divulgación', h: window.VISTAS.cienciaMod(m[1]) }; }],
     [/^#\/temporizadores$/, function () { return { t: 'Temporizadores', h: vistaTemporizadores() }; }],
     [/^#\/contador$/, function () { return { t: 'Contador', h: vistaContador() }; }],
-    [/^#\/acerca$/, function () { return { t: 'Acerca de', h: window.VISTAS.acerca() }; }]
+    [/^#\/acerca$/, function () { return { t: 'Acerca de', h: window.VISTAS.acerca() }; }],
+    [/^#\/medir\/halos$/, function () { return { t: 'Medir halos', h: window.LABT.halos() }; }],
+    [/^#\/medir\/gel$/, function () { return { t: 'Leer el gel', h: window.LABT.gel() }; }],
+    [/^#\/molecular\/primers$/, function () { return { t: 'Revisar primers', h: window.LABT.primers() }; }],
+    [/^#\/molecular\/digestion$/, function () { return { t: 'Digestión in silico', h: window.LABT.digestion() }; }],
+    [/^#\/bitacora$/, function () { return { t: 'Bitácora', h: window.LABT.bitacora() }; }]
   ];
 
   /* al terminar la entrada se quitan las clases animadas: en iOS una capa
@@ -591,6 +605,8 @@
       for (var i = 0; i < n.length; i++) n[i].removeAttribute('class');
     }, 1500);
   }
+
+  window.navegar = function (r) { return navegar(r); };
 
   function navegar(rutaPedida) {
     var hash = rutaPedida || location.hash || app.ruta || '#/';
@@ -629,6 +645,7 @@
       });
     }
     if (window.VISTAS.montarVista) window.VISTAS.montarVista(hash);
+    if (window.LABT && window.LABT.montar) window.LABT.montar(hash);
     limpiarEntrada();
     pintarTemporizadores();
   }
@@ -670,6 +687,7 @@
       guardar('guantes', !on);
       return;
     }
+    if (window.LABT && window.LABT.click && window.LABT.click(a, b, ev)) return;
     if (window.VISTAS.click && window.VISTAS.click(a, b, ev)) return;
   });
 

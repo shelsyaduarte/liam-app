@@ -875,8 +875,13 @@
     return false;
   };
 
+  document.addEventListener('change', function (ev) {
+    if (window.LABT && window.LABT.entrada) window.LABT.entrada(ev.target);
+  });
+
   document.addEventListener('input', function (ev) {
     var t = ev.target;
+    if (window.LABT && window.LABT.entrada && window.LABT.entrada(t)) return;
     if (t.hasAttribute && t.hasAttribute('data-mm')) {
       var e = mmEstado(), i = +t.getAttribute('data-i'), k = t.getAttribute('data-mm');
       e.filas[i][k] = k === 'n' ? t.value : parseFloat(t.value);

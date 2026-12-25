@@ -557,3 +557,39 @@ main .rejilla>:nth-child(n+7),main .accesos>:nth-child(n+7),main .pasos>:nth-chi
 .quiz-op[disabled]{cursor:default}
 .cierre{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--linea);
   font-size:.9rem;font-weight:600;color:var(--pri)}
+
+/* ── Herramientas con cámara y análisis ───────────────────────── */
+.oculto-real{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.lienzo-env{position:relative;background:var(--fondo-2);border:1px solid var(--linea);
+  border-radius:var(--r);overflow:hidden;display:grid;place-items:center;min-height:170px;margin-bottom:12px}
+.lienzo-env canvas{display:block;max-width:100%;touch-action:none;border-radius:calc(var(--r) - 1px)}
+.lienzo-vacio{position:absolute;color:var(--tenue);font-size:.9rem;font-weight:600}
+.lienzo-env.con-foto .lienzo-vacio{display:none}
+
+.cifras{display:flex;gap:10px;flex-wrap:wrap}
+.cifra{flex:1 1 68px;background:var(--fondo-2);border-radius:var(--r-xs);padding:9px 11px;text-align:center}
+.cifra .v{display:block;font-family:var(--serif);font-size:1.12rem;font-weight:600;color:var(--pri);line-height:1.2}
+.cifra .e{display:block;font-size:.72rem;color:var(--tenue);font-weight:700;margin-top:1px}
+.renglon-h{font-size:.88rem;color:var(--suave);line-height:1.45;margin-top:8px;
+  padding-top:8px;border-top:1px solid var(--linea)}
+.renglon-ok{display:flex;align-items:center;gap:7px;font-size:.88rem;color:var(--verde);
+  font-weight:600;margin-top:9px}
+.renglon-ok svg{width:16px;height:16px;flex:none}
+.avisos{margin:9px 0 0;padding-left:18px;font-size:.88rem;color:var(--suave);line-height:1.5}
+.avisos li{margin-top:3px}
+.alineacion{margin:0;padding:11px 12px;background:var(--fondo-2);border-radius:var(--r-xs);
+  font-family:var(--mono);font-size:.74rem;line-height:1.45;overflow-x:auto;white-space:pre;color:var(--texto)}
+
+.fichas{display:flex;flex-wrap:wrap;gap:7px}
+.ficha-enz{appearance:none;background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--r-xs);
+  padding:7px 10px;font:inherit;font-size:.84rem;font-weight:700;color:var(--texto);cursor:pointer;
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.2;transition:background .15s,border-color .15s}
+.ficha-enz small{font-family:var(--mono);font-size:.66rem;font-weight:400;color:var(--tenue)}
+.ficha-enz.on{background:var(--verde-claro);border-color:var(--verde);color:var(--verde)}
+.ficha-enz.on small{color:var(--verde)}
+.ficha-enz:active{transform:scale(.97)}
+
+.interruptor{display:flex;align-items:center;gap:10px;background:var(--tarjeta);border:1px solid var(--linea);
+  border-radius:var(--r-s);padding:11px 13px;font-size:.93rem;font-weight:600;cursor:pointer}
+.interruptor input{width:19px;height:19px;accent-color:var(--pri);flex:none}
+.veredicto.n{background:var(--fondo-2);color:var(--suave)}
